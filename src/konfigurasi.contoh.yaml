@@ -1,0 +1,64 @@
+# Contoh berkas konfigurasi terpusat (tanpa kredensial) — Kelompok 15, Kelas 5A, Tugas P3.
+# Salin atau sesuaikan pada `src/konfigurasi.yaml`.
+
+tugas: "P3"
+dataset: "D3"
+dataset_doi: "10.24432/C5WP4C"
+kampanye: "ethylene_methane.txt"
+mode_operasi: "replay"
+seed: 20261503
+
+data:
+  arsip_zip: "data/raw/D3_dynamic_gas_mixtures.zip"
+  berkas_kampanye: "ethylene_methane.txt"
+  berkas_checksum: "data/checksums.sha256"
+  berkas_fitur_cache: "data/processed/d3_ethylene_methane_jendela.npz"
+  laju_cuplik_hz: 100
+  jumlah_sensor: 16
+  jumlah_fitur: 80
+  nama_target:
+    - "etilena"
+    - "metana"
+  satuan_target: "ppm"
+
+praproses:
+  konversi_resistansi_pembilang: 40000.0
+  buang_sensor_non_positif: true
+  panjang_jendela_s: 10.0
+  langkah_geser_s: 10.0
+  baris_per_jendela: 1000
+  fitur_per_sensor:
+    - "rerata"
+    - "simpangan"
+    - "min"
+    - "maks"
+    - "delta"
+  agregasi_target: "akhir_jendela"
+  skala: "standard"
+  eps: 1.0e-8
+
+pembagian:
+  protokol: "blok-waktu-dengan-jeda"
+  proporsi_pengembangan: 0.80
+  lebar_jeda_s: 120.0
+  jumlah_lipatan_luar: 5
+  jumlah_lipatan_dalam: 3
+
+pelatihan:
+  ridge_grid_alpha: [0.01, 0.1, 1.0, 10.0, 100.0]
+  mlp_hidden: [24]
+  mlp_grid_alpha: [0.001, 0.01, 0.1, 1.0]
+  mlp_batch_size: 128
+  mlp_lr: 0.003
+  mlp_max_iter: 300
+
+kuantisasi:
+  ambang_selisih_etilena_ppm: 0.10
+  ambang_selisih_metana_ppm: 1.50
+  skema_awal: "int8"
+  skema_cadangan: "i16"
+
+anggaran_memori:
+  bobot_maks_byte: 32768
+  penyangga_kerja_maks_byte: 8192
+  waktu_inferensi_maks_ms: 10.0

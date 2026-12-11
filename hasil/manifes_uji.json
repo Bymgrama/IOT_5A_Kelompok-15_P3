@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "kelompok": "5A-Kel15 (Zakhwal Bintang & M Guntur R)",
+  "tugas": "P3",
+  "dataset": "D3",
+  "dataset_doi": "10.24432/C5WP4C",
+  "sha256_arsip_dataset": "8b6323b801363e11343ba1a5a7718e76666b715e753b3a40dbdfd1838d953fe7",
+  "kampanye": "ethylene_methane.txt",
+  "protokol": "blok-waktu-dengan-jeda",
+  "panjang_jendela_s": 10.0,
+  "langkah_geser_s": 10.0,
+  "lebar_jeda_s": 120.0,
+  "baris_mentah_dibaca": 4178504,
+  "baris_dibuang_sensor_non_positif": 162,
+  "baris_sisa_ekor_tak_penuh": 342,
+  "jumlah_jendela_total": 4178,
+  "jumlah_jendela_pengembangan": 3342,
+  "jumlah_jendela_dibuang_jeda": 13,
+  "jumlah_jendela_uji": 823,
+  "indeks_jendela_pengembangan": [
+    0,
+    3341
+  ],
+  "indeks_jendela_jeda_dibuang": [
+    3342,
+    3354
+  ],
+  "indeks_jendela_uji": [
+    3355,
+    4177
+  ],
+  "rentang_waktu_pengembangan_s": [
+    1.61,
+    33426.39
+  ],
+  "rentang_waktu_jeda_s": [
+    33426.39,
+    33556.4
+  ],
+  "rentang_waktu_uji_s": [
+    33556.4,
+    41786.77
+  ],
+  "jarak_waktu_aktual_jeda_s": 130.01,
+  "seed": 20261503,
+  "dibekukan_pada": "2026-12-11T11:08:29Z",
+  "catatan": "Dibekukan dan di-commit ke Git sebelum penyetelan/pelatihan model pertama (T-VAL-02). Hanya memakai kampanye tunggal ethylene_methane.txt; jeda 120 s (12x panjang jendela) dibuang antara blok pengembangan dan blok uji untuk mencegah kebocoran jendela dan transien."
+}
