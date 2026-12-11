@@ -1,0 +1,34 @@
+[package]
+name = "iot5-edge"
+version = "0.1.0"
+edition = "2024"
+description = "Firmware Embedded Rust (Jalur A: no_std + esp-hal) untuk Tugas Teknologi IoT Kelas 5A"
+
+[dependencies]
+esp-hal = { version = "1.2.3", features = ["esp32s3", "unstable"] }
+esp-bootloader-esp-idf = { version = "0.6.0", features = ["esp32s3", "esp-storage"] }
+esp-storage = { version = "0.10.0", features = ["esp32s3", "esp-hal"] }
+esp-alloc = { version = "0.11.0", features = ["esp32s3"] }
+esp-rtos = { version = "0.4.0", features = ["esp32s3", "embassy", "esp-radio", "esp-alloc"] }
+esp-radio = { version = "=1.0.0-beta.1", features = ["esp32s3", "wifi", "esp-alloc"] }
+esp-println = { version = "0.18.0", features = ["esp32s3"] }
+esp-backtrace = { version = "0.20.0", features = ["esp32s3", "panic-handler", "println"] }
+embassy-executor = "0.10"
+embassy-time = "0.5"
+embassy-net = { version = "0.9", features = ["tcp", "dhcpv4", "medium-ethernet", "proto-ipv4"] }
+static_cell = "2"
+libm = { version = "0.2", default-features = false }
+heapless = { version = "0.8", default-features = false }
+sha2 = { version = "0.10", default-features = false }
+
+[profile.dev]
+opt-level = "s"
+
+[profile.release]
+codegen-units = 1
+debug = 2
+debug-assertions = false
+incremental = false
+lto = "fat"
+opt-level = "s"
+overflow-checks = false

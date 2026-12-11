@@ -1,0 +1,109 @@
+{
+  "schema_version": "1.0",
+  "sumber_model": "hasil/model_P3.json",
+  "sha256_model": "9fa74eaf614f9f6fbcb030c04d8ede971203d5c5cc8f1e52be1365c9b4e1d6ce",
+  "sha256_model_rs": "e88bdb0d7ec2bc0b31a43a2e5ce804e27769e32cd625d5e2ff0ae0bdc91b6cc7",
+  "ambang_selisih_etilena_ppm": 0.1,
+  "ambang_selisih_metana_ppm": 1.5,
+  "anggaran_bobot_maks_byte": 32768,
+  "anggaran_penyangga_maks_byte": 8192,
+  "python_f32": {
+    "n_sampel": 823,
+    "per_gas": {
+      "etilena": {
+        "mae_ppm": 2.295832,
+        "rmse_ppm": 3.588863,
+        "bias_ppm": -0.230833,
+        "r2": 0.647571,
+        "residu_p05_ppm": -6.285455,
+        "residu_median_ppm": -0.286328,
+        "residu_p95_ppm": 4.288332
+      },
+      "metana": {
+        "mae_ppm": 20.019036,
+        "rmse_ppm": 37.774289,
+        "bias_ppm": 0.426525,
+        "r2": 0.604792,
+        "residu_p05_ppm": -49.060731,
+        "residu_median_ppm": -0.301292,
+        "residu_p95_ppm": 56.207894
+      }
+    },
+    "nrmse_gabungan": 0.153385
+  },
+  "simulasi": {
+    "int8": {
+      "bits": 8,
+      "metrik_uji": {
+        "n_sampel": 823,
+        "per_gas": {
+          "etilena": {
+            "mae_ppm": 2.294754,
+            "rmse_ppm": 3.588622,
+            "bias_ppm": -0.249869,
+            "r2": 0.647618,
+            "residu_p05_ppm": -6.297654,
+            "residu_median_ppm": -0.316353,
+            "residu_p95_ppm": 4.264359
+          },
+          "metana": {
+            "mae_ppm": 20.009744,
+            "rmse_ppm": 37.793821,
+            "bias_ppm": 0.377663,
+            "r2": 0.604384,
+            "residu_p05_ppm": -49.18739,
+            "residu_median_ppm": -0.419388,
+            "residu_p95_ppm": 56.573739
+          }
+        },
+        "nrmse_gabungan": 0.153412
+      },
+      "selisih_maks_etilena_ppm": 0.16818047,
+      "selisih_rerata_etilena_ppm": 0.02240939,
+      "selisih_maks_metana_ppm": 2.08071899,
+      "selisih_rerata_metana_ppm": 0.23078182,
+      "bobot_total_byte": 2816,
+      "penyangga_kerja_byte": 424,
+      "lulus_ambang_selisih": false,
+      "lulus_anggaran_memori": true,
+      "lulus_g3": false
+    },
+    "i16": {
+      "bits": 16,
+      "metrik_uji": {
+        "n_sampel": 823,
+        "per_gas": {
+          "etilena": {
+            "mae_ppm": 2.295854,
+            "rmse_ppm": 3.588868,
+            "bias_ppm": -0.230978,
+            "r2": 0.64757,
+            "residu_p05_ppm": -6.285661,
+            "residu_median_ppm": -0.286515,
+            "residu_p95_ppm": 4.288163
+          },
+          "metana": {
+            "mae_ppm": 20.018714,
+            "rmse_ppm": 37.77402,
+            "bias_ppm": 0.426507,
+            "r2": 0.604798,
+            "residu_p05_ppm": -49.061491,
+            "residu_median_ppm": -0.301018,
+            "residu_p95_ppm": 56.205643
+          }
+        },
+        "nrmse_gabungan": 0.153385
+      },
+      "selisih_maks_etilena_ppm": 0.00067806,
+      "selisih_rerata_etilena_ppm": 0.0001488,
+      "selisih_maks_metana_ppm": 0.00888062,
+      "selisih_rerata_metana_ppm": 0.00097952,
+      "bobot_total_byte": 4784,
+      "penyangga_kerja_byte": 424,
+      "lulus_ambang_selisih": true,
+      "lulus_anggaran_memori": true,
+      "lulus_g3": true
+    }
+  },
+  "skema_terpilih": "i16"
+}

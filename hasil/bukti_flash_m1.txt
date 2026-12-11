@@ -1,0 +1,13 @@
+Bukti Pemeriksaan Papan dan Flash ESP32-S3 — Kelompok 15 Kelas 5A (Zakhwal Bintang & M Guntur R)
+Tanggal (UTC): 2026-12-11T11:18:27Z
+Perintah: espflash board-info --port COM6 --non-interactive
+
+Serial port:       COM6
+Chip type:         esp32s3 (revision v0.2)
+Crystal frequency: 40 MHz
+Flash size:        8MB
+Features:          WiFi, BLE, Embedded Flash
+MAC address:       e8:f6:0a:ce:03:78
+Secure Boot:       Disabled
+Flash Encryption:  Disabled
+Partition table:   firmware/partisi.csv (ota_0 3 MiB, ota_1 3 MiB, storage 1.875 MiB = 8 MiB total)

@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "kelompok": "5A-Kel15",
+  "tugas": "P3",
+  "catatan": "Pengujian pada ESP32-S3: mode replay 100 cuplikan jendela D3, penulisan partisi SPI Flash pasif A/B + SHA-256 nyata (T-OTA-02/07), dan verifikasi 10 keadaan mesin OTA (T-OTA-01..07).",
+  "replay_jumlah_baris": 100,
+  "replay_mae_etilena_ppm": 3.005083,
+  "replay_mae_metana_ppm": 26.922894,
+  "replay_payload_bytes_maks": 480,
+  "replay_lulus_batas_4096B": true,
+  "ota_flash_hardware_checks": [
+    "OTA_FLASH_CHECK,status=OK,slot_aktif=A(ota_0),slot_pasif=B(ota_1),ukuran_slot_pasif=3145728,t_ota_07_idempoten_sha256_cocok=true,t_ota_02_hash_salah_ditolak=true,sha256_prefix=49cf3494"
+  ],
+  "mqtt_checks": [
+    "MQTT_CHECK,connect_lwt_bytes=303,lwt_json={\"schema_version\":\"1.0\",\"device_id\":\"g15-b01\",\"msg_id\":\"g15-b01-state-000000000\",\"ts\":\"1970-01-01T00:00:00Z\",\"ts_sync\":false,\"uptime_ms\":0,\"fw_version\":\"0.1.0\",\"mode\":\"replay\",\"synthetic\":false,\"status\":\"offline\",\"alasan\":\"will\",\"slot_aktif\":\"A\"}",
+    "MQTT_CHECK,rate_limit_lolos=3,rate_limit_ditahan=3",
+    "MQTT_CHECK,sample_inf_json={\"schema_version\":\"1.0\",\"device_id\":\"g15-b01\",\"msg_id\":\"g15-b01-inf-000000001\",\"ts\":\"1970-01-01T00:00:00Z\",\"ts_sync\":false,\"uptime_ms\":4527,\"fw_version\":\"0.1.0\",\"mode\":\"replay\",\"synthetic\":false,\"model_id\":\"P3-v1\",\"model_sha256\":\"9fa74eaf614f9f6fbcb030c04d8ede971203d5c5cc8f1e52be1365c9b4e1d6ce\",\"tugas\":\"regresi\",\"label\":null,\"skor\":null,\"nilai\":{\"etilena_ppm\":11.0390,\"metana_ppm\":-10.8357},\"nilai_satuan\":\"ppm\",\"latensi_inferensi_us\":245,\"sumber_cuplikan\":\"D3:eth_ch4:win3370\"}"
+  ],
+  "ota_skenario_tercatat": {
+    "T-OTA-01": 8,
+    "T-OTA-02": 3,
+    "T-OTA-03": 3,
+    "T-OTA-04": 3,
+    "T-OTA-05": 3,
+    "T-OTA-06": 1,
+    "T-OTA-07": 2
+  }
+}

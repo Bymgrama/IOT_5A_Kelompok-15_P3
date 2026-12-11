@@ -111,7 +111,13 @@ Bila salah satu gagal atau tenggat habis, perangkat menerbitkan `ROLLED_BACK` (a
 
 ## 5. Tata Letak Slot Partisi A/B (`firmware/partisi.csv`)
 
-Tata letak partisi A/B dirancang pada `firmware/partisi.csv` sesuai ukuran flash papan ESP32-S3 yang diverifikasi melalui `espflash board-info` (`nvs`, `otadata`, `phy_init`, `ota_0` Slot A, `ota_1` Slot B, dan `storage`).
+Mengacu pada hasil `espflash board-info` papan ESP32-S3 Kelompok 15 (**Flash 8 MB**, MAC `e8:f6:0a:ce:03:78`):
+- `nvs`: `0x9000` (24 KiB)
+- `otadata`: `0xF000` (8 KiB)
+- `phy_init`: `0x11000` (4 KiB)
+- `ota_0` (**Slot A**): `0x20000`, ukuran `0x300000` (**3 MiB**)
+- `ota_1` (**Slot B**): `0x320000`, ukuran `0x300000` (**3 MiB**)
+- `storage` (SPIFFS/data): `0x620000`, ukuran `0x1E0000` (**1,875 MiB**, tepat berakhir pada `0x800000` = 8 MiB)
 
 ---
 

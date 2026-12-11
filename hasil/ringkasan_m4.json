@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "kelompok": "5A-Kel15",
+  "tugas": "P3",
+  "meta_perangkat": "M4_MULAI,kelompok=15,tugas=P3,model=P3-v1,skema=i16,bobot_byte=4784,buf_byte=424,cpu_mhz=240,cache=panas",
+  "frekuensi_cpu_mhz": 240,
+  "keadaan_cache": "panas (10 kali pemanasan sebelum 1000 pengulangan)",
+  "ambang_selisih_etilena_ppm": 0.1,
+  "ambang_selisih_metana_ppm": 1.5,
+  "anggaran_waktu_p95_ms": 10.0,
+  "uji_vektor_acuan": {
+    "jumlah_vektor": 100,
+    "selisih_maks_etilena_ppm": 0.000376,
+    "selisih_rerata_etilena_ppm": 0.00013427,
+    "selisih_maks_metana_ppm": 0.008911,
+    "selisih_rerata_metana_ppm": 0.00130575,
+    "mae_papan_100_etilena_ppm": 3.005082,
+    "mae_papan_100_metana_ppm": 26.922892,
+    "lulus_ambang_etilena": true,
+    "lulus_ambang_metana": true,
+    "lulus_ambang": true
+  },
+  "waktu_inferensi": {
+    "jumlah_pengulangan": 1000,
+    "min_us": 178.0,
+    "median_us": 179.0,
+    "p95_us": 179.0,
+    "maks_us": 212.0,
+    "rerata_us": 178.98,
+    "median_ms": 0.179,
+    "p95_ms": 0.179,
+    "maks_ms": 0.212,
+    "lulus_anggaran_p95": true
+  }
+}
