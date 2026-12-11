@@ -1,0 +1,16 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption[Metrik evaluasi per gas pada blok uji beku]{Metrik wajib regresi (MAE, RMSE, bias, $R^2$, dan persentil residu) pada blok uji beku ($n=823$ jendela). Sumber: \texttt{hasil/metrik\_P3.json} dan \texttt{hasil/residu\_uji.csv}.}
+\label{tbl:ujipergas}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Gas} & \textbf{MAE (ppm)} & \textbf{RMSE (ppm)} & \textbf{Bias (ppm)} & \textbf{$R^2$} & \textbf{p05 / Med / p95 (ppm)} \\
+\midrule
+Ridge (dasar) & Etilena & 2,73 & 3,99 & 0,22 & 0,565 & -6,33 / 0,16 / 5,90 \\
+Ridge (dasar) & Metana & 26,99 & 42,78 & 4,55 & 0,493 & -63,09 / 7,97 / 69,38 \\
+MLP 80-24-2 & Etilena & 2,30 & 3,59 & -0,23 & 0,648 & -6,29 / -0,29 / 4,29 \\
+MLP 80-24-2 & Metana & 20,02 & 37,77 & 0,43 & 0,605 & -49,06 / -0,30 / 56,21 \\
+\bottomrule
+\end{tabular}
+\end{table}

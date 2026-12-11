@@ -1,0 +1,19 @@
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption[Metrik per lipatan validasi silang luar]{Sebaran MAE (ppm) dan NRMSE gabungan per lipatan validasi silang luar blok waktu berjeda (120~s). Sumber: \texttt{hasil/skor\_per\_lipatan.csv}.}
+\label{tbl:perlipatan}
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+\textbf{Lip.} & \textbf{$n_{\text{val}}$} & \textbf{Jeda} & \textbf{Ridge Eth} & \textbf{MLP Eth} & \textbf{Ridge CH$_4$} & \textbf{MLP CH$_4$} & \textbf{MLP NRMSE} \\
+\midrule
+1 & 669 & 12 & 2,32 & 1,87 & 38,00 & 26,04 & 0,1537 \\
+2 & 669 & 24 & 2,44 & 2,23 & 37,31 & 27,26 & 0,1605 \\
+3 & 668 & 24 & 2,38 & 2,05 & 34,16 & 26,76 & 0,1626 \\
+4 & 668 & 24 & 2,63 & 2,19 & 33,43 & 26,47 & 0,1661 \\
+5 & 668 & 12 & 1,95 & 1,89 & 36,89 & 27,01 & 0,1514 \\
+\midrule
+Rerata $\pm$ SD & --- & --- & 2,34 $\pm$ 0,22 & 2,05 $\pm$ 0,15 & 35,96 $\pm$ 1,82 & 26,71 $\pm$ 0,43 & 0,1589 $\pm$ 0,0055 \\
+\bottomrule
+\end{tabular}
+\end{table}
