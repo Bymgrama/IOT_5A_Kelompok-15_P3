@@ -1,0 +1,38 @@
+[
+  {
+    "kode": "D1",
+    "nama_resmi": "Gas Sensor Array Under Flow Modulation",
+    "halaman_uci": "https://archive.ics.uci.edu/dataset/308/gas+sensor+array+under+flow+modulation",
+    "url_unduh": "https://archive.ics.uci.edu/static/public/308/gas+sensor+array+under+flow+modulation.zip",
+    "doi": "10.24432/C5BG7G",
+    "lisensi": "CC BY 4.0",
+    "berkas": "data/raw/D1_flow_modulation.zip",
+    "ukuran_byte": 4790478,
+    "sha256": "7b062960dbef1a9e8aefc62bc7dbac09bdadb8cbb40793cf2b8e122da1862f90",
+    "tanggal_unduh_utc": "2026-12-05T17:05:55Z"
+  },
+  {
+    "kode": "D2",
+    "nama_resmi": "Gas Sensor Array Drift Dataset at Different Concentrations",
+    "halaman_uci": "https://archive.ics.uci.edu/dataset/270/gas+sensor+array+drift+dataset",
+    "url_unduh": "https://archive.ics.uci.edu/static/public/270/gas+sensor+array+drift+dataset+at+different+concentrations.zip",
+    "doi": "10.24432/C5MK6M",
+    "lisensi": "CC BY 4.0",
+    "berkas": "data/raw/D2_drift_concentrations.zip",
+    "ukuran_byte": 10118308,
+    "sha256": "98fe3a30981a222dd4518fbcc3dddd45d5c0ce9b03ef6dc6fe5cf7a04cfbff5e",
+    "tanggal_unduh_utc": "2026-12-05T17:06:09Z"
+  },
+  {
+    "kode": "D3",
+    "nama_resmi": "Gas Sensor Array Under Dynamic Gas Mixtures",
+    "halaman_uci": "https://archive.ics.uci.edu/dataset/322/gas+sensor+array+under+dynamic+gas+mixtures",
+    "url_unduh": "https://archive.ics.uci.edu/static/public/322/gas+sensor+array+under+dynamic+gas+mixtures.zip",
+    "doi": "10.24432/C5WP4C",
+    "lisensi": "CC BY 4.0",
+    "berkas": "data/raw/D3_dynamic_gas_mixtures.zip",
+    "ukuran_byte": 369001314,
+    "sha256": "8b6323b801363e11343ba1a5a7718e76666b715e753b3a40dbdfd1838d953fe7",
+    "tanggal_unduh_utc": "2026-12-05T17:09:12Z"
+  }
+]

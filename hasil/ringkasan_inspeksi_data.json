@@ -1,0 +1,203 @@
+{
+  "D1": {
+    "berkas_dalam_arsip": [
+      {
+        "nama": "features.csv",
+        "ukuran_byte": 206294
+      },
+      {
+        "nama": "rawdata.csv.gz",
+        "ukuran_byte": 4759977
+      }
+    ],
+    "features_jumlah_baris": 58,
+    "features_jumlah_kolom": 439,
+    "features_kolom_meta": [
+      "exp",
+      "batch",
+      "ace_conc",
+      "eth_conc",
+      "gas",
+      "lab",
+      "col"
+    ],
+    "features_jumlah_fitur": 432,
+    "features_nilai_hilang": 0,
+    "distribusi_batch": {
+      "day-1-morning": 19,
+      "day-2-afternoon": 10,
+      "day-2-morning": 10,
+      "day-3-morning": 11,
+      "day-4-afternoon": 8
+    },
+    "distribusi_lab": {
+      "air": 8,
+      "ace-0.1": 6,
+      "ace-0.3": 6,
+      "eth-0.1": 6,
+      "ace-0.1-eth-0.3": 5,
+      "ace-0.3-eth-0.1": 5,
+      "eth-1": 5,
+      "ace-0.1-eth-0.1": 4,
+      "eth-0.3": 4,
+      "ace-0.1-eth-1": 3,
+      "ace-1": 3,
+      "ace-1-eth-0.1": 3
+    },
+    "distribusi_gas": {
+      "mixture": 20,
+      "acetone": 15,
+      "ethanol": 15,
+      "air": 8
+    },
+    "rawdata_jumlah_baris": 928,
+    "rawdata_jumlah_kolom": 7509
+  },
+  "D2": {
+    "berkas_dalam_arsip": [
+      {
+        "nama": "batch10.dat",
+        "ukuran_byte": 6086679
+      },
+      {
+        "nama": "batch9.dat",
+        "ukuran_byte": 791293
+      },
+      {
+        "nama": "batch8.dat",
+        "ukuran_byte": 495298
+      },
+      {
+        "nama": "batch7.dat",
+        "ukuran_byte": 6159116
+      },
+      {
+        "nama": "batch6.dat",
+        "ukuran_byte": 3928247
+      },
+      {
+        "nama": "batch5.dat",
+        "ukuran_byte": 341379
+      },
+      {
+        "nama": "batch4.dat",
+        "ukuran_byte": 278400
+      },
+      {
+        "nama": "batch3.dat",
+        "ukuran_byte": 2725224
+      },
+      {
+        "nama": "batch2.dat",
+        "ukuran_byte": 2134300
+      },
+      {
+        "nama": "batch1.dat",
+        "ukuran_byte": 757889
+      }
+    ],
+    "total_baris": 13910,
+    "baris_rusak": 0,
+    "nilai_nan_inf": 0,
+    "distribusi_jumlah_fitur_per_baris": {
+      "128": 13910
+    },
+    "baris_per_batch": {
+      "B1": 445,
+      "B2": 1244,
+      "B3": 1586,
+      "B4": 161,
+      "B5": 197,
+      "B6": 2300,
+      "B7": 3613,
+      "B8": 294,
+      "B9": 470,
+      "B10": 3600
+    },
+    "distribusi_kelas": {
+      "1 (Etanol)": 2565,
+      "2 (Etilena)": 2926,
+      "3 (Amonia)": 1641,
+      "4 (Asetaldehida)": 1936,
+      "5 (Aseton)": 3009,
+      "6 (Toluena)": 1833
+    },
+    "rentang_konsentrasi_ppmv": {
+      "1 (Etanol)": [
+        2.5,
+        600.0
+      ],
+      "2 (Etilena)": [
+        2.5,
+        300.0
+      ],
+      "3 (Amonia)": [
+        2.5,
+        1000.0
+      ],
+      "4 (Asetaldehida)": [
+        2.5,
+        300.0
+      ],
+      "5 (Aseton)": [
+        10.0,
+        1000.0
+      ],
+      "6 (Toluena)": [
+        1.0,
+        230.0
+      ]
+    }
+  },
+  "D3": {
+    "berkas_dalam_arsip": [
+      {
+        "nama": "ethylene_CO.txt",
+        "ukuran_byte": 642945087
+      },
+      {
+        "nama": "ethylene_methane.txt",
+        "ukuran_byte": 638311247
+      }
+    ],
+    "total_baris_kedua_berkas": 8386765,
+    "per_berkas": {
+      "ethylene_CO.txt": {
+        "header": "Time (seconds), CO conc (ppm), Ethylene conc (ppm), sensor readings (16 channels)",
+        "jumlah_baris_data": 4208261,
+        "baris_kolom_tidak_19": 0,
+        "baris_dengan_sensor_non_positif": 834550,
+        "waktu_s_min_max": [
+          0.0,
+          42087.55
+        ],
+        "kons_gas1_ppm_min_max": [
+          0.0,
+          533.33
+        ],
+        "kons_etilena_ppm_min_max": [
+          0.0,
+          20.0
+        ]
+      },
+      "ethylene_methane.txt": {
+        "header": "Time (seconds), Methane conc (ppm), Ethylene conc (ppm), sensor readings (16 channels)",
+        "jumlah_baris_data": 4178504,
+        "baris_kolom_tidak_19": 0,
+        "baris_dengan_sensor_non_positif": 162,
+        "waktu_s_min_max": [
+          0.0,
+          41790.19
+        ],
+        "kons_gas1_ppm_min_max": [
+          0.0,
+          296.67
+        ],
+        "kons_etilena_ppm_min_max": [
+          0.0,
+          20.0
+        ]
+      }
+    }
+  }
+}

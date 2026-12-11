@@ -1,0 +1,45 @@
+# Kredensial dan rahasia (WAJIB tidak masuk repositori — Bagian 17.1)
+.env
+.env.local
+firmware/src/secrets.rs
+*.pem
+*.key
+*.crt
+*.p12
+
+# Rust / Firmware build artifacts
+firmware/target/
+**/target/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Dataset mentah dan fitur perantara berukuran besar (unduh ulang dari UCI, verifikasi via data/checksums.sha256)
+data/raw/
+data/processed/
+
+# Dokumen panduan dosen (tidak perlu ikut masuk repositori / arsip kelompok)
+Panduan_Penugasan_IoT_5A_5C.md
+
+# LaTeX intermediate files
+dok/*.aux
+dok/*.bbl
+dok/*.blg
+dok/*.log
+dok/*.out
+dok/*.toc
+dok/*.lof
+dok/*.lot
+dok/*.fls
+dok/*.fdb_latexmk
+dok/*.synctex.gz
+
+# OS / Editor / Arsip penyerahan terkemas
+.DS_Store
+Thumbs.db
+.vscode/
+IoT5_*.zip
