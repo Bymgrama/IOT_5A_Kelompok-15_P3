@@ -34,7 +34,8 @@ praproses:
     - "maks"
     - "delta"
   agregasi_target: "akhir_jendela"
-  skala: "standard"
+  skala: "robust_iqr_clip"
+  z_clip: 10.0
   eps: 1.0e-8
 
 pembagian:
