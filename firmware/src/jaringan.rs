@@ -12,10 +12,15 @@ use core::hint::black_box;
 use core::net::Ipv4Addr;
 
 use embassy_executor::Spawner;
+use embassy_net::dns::DnsQueryType;
 use embassy_net::tcp::TcpSocket;
 use embassy_net::{Config as NetConfig, Runner, Stack, StackResources};
 use embassy_time::{Duration, Timer};
+use embedded_io_async::{Read as AsyncRead, Write as AsyncWrite};
+use mbedtls_rs::{AuthMode, ClientSessionConfig, Session, SessionConfig, Tls, TlsVersion};
+use tinyrlibc as _;
 use esp_hal::peripherals::WIFI;
+use esp_hal::rng::Rng;
 use esp_hal::time::Instant;
 use esp_println::println;
 use esp_radio::wifi::sta::StationConfig;
@@ -47,7 +52,28 @@ pub const MQTT_BROKER_PORT_STR: Option<&str> = option_env!("MQTT_BROKER_PORT");
 pub const MQTT_USERNAME: Option<&str> = option_env!("MQTT_USERNAME");
 pub const MQTT_PASSWORD: Option<&str> = option_env!("MQTT_PASSWORD");
 
-static STACK_RESOURCES: StaticCell<StackResources<3>> = StaticCell::new();
+static STACK_RESOURCES: StaticCell<StackResources<4>> = StaticCell::new();
+
+static TLS_RNG: StaticCell<EspRng> = StaticCell::new();
+
+struct EspRng(Rng);
+
+impl rand_core::TryRng for EspRng {
+    type Error = core::convert::Infallible;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
+        Ok(self.0.random())
+    }
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        Ok(((self.0.random() as u64) << 32) | (self.0.random() as u64))
+    }
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
+        self.0.read(dest);
+        Ok(())
+    }
+}
+
+impl rand_core::TryCryptoRng for EspRng {}
 
 fn tulis_remaining_length<const N: usize>(buf: &mut Vec<u8, N>, mut len: usize) -> bool {
     loop {
@@ -279,19 +305,209 @@ async fn wifi_connection_task(mut controller: WifiController<'static>, ssid: &'s
     }
 }
 
-async fn kirim_semua(socket: &mut TcpSocket<'_>, data: &[u8]) -> Result<(), ()> {
+async fn kirim_semua<W: AsyncWrite>(io: &mut W, data: &[u8]) -> Result<(), ()> {
     let mut pos = 0;
     while pos < data.len() {
-        match socket.write(&data[pos..]).await {
+        match io.write(&data[pos..]).await {
             Ok(0) => return Err(()),
             Ok(n) => pos += n,
             Err(_) => return Err(()),
         }
     }
-    socket.flush().await.map_err(|_| ())
+    io.flush().await.map_err(|_| ())
 }
 
-/// Menjalankan klien Wi-Fi + DHCP + MQTT 3.1.1 nyata untuk mode `replay` kontinu
+async fn jalankan_sesi_mqtt<IO: AsyncRead + AsyncWrite>(
+    io: &mut IO,
+    ip_str: &str,
+    gw_str: &str,
+    t_boot: Instant,
+    sumber: &mut SumberReplay,
+    limiter: &mut PembatasLaju,
+    reconnect_count: u32,
+    publish_gagal: &mut u32,
+    msg_seq: &mut u32,
+    pkt_id: &mut u16,
+) {
+    let mut topik_online: String<96> = String::new();
+    let mut topik_inf: String<96> = String::new();
+    let mut topik_health: String<96> = String::new();
+    let mut topik_ota_status: String<96> = String::new();
+    let mut topik_ota_offer: String<96> = String::new();
+    let mut topik_ota_chunk: String<96> = String::new();
+    let _ = write!(&mut topik_online, "iot5/{}/{}/state/online", MQTT_TENANT, MQTT_DEVICE_ID);
+    let _ = write!(&mut topik_inf, "iot5/{}/{}/telemetry/inference", MQTT_TENANT, MQTT_DEVICE_ID);
+    let _ = write!(&mut topik_health, "iot5/{}/{}/telemetry/health", MQTT_TENANT, MQTT_DEVICE_ID);
+    let _ = write!(&mut topik_ota_status, "iot5/{}/{}/ota/status", MQTT_TENANT, MQTT_DEVICE_ID);
+    let _ = write!(&mut topik_ota_offer, "iot5/{}/{}/ota/offer", MQTT_TENANT, MQTT_DEVICE_ID);
+    let _ = write!(&mut topik_ota_chunk, "iot5/{}/{}/ota/chunk", MQTT_TENANT, MQTT_DEVICE_ID);
+
+    // 1. Kirim CONNECT + LWT state/online (offline/will, QoS 1, retained)
+    let lwt_json = buat_muatan_online(
+        MQTT_DEVICE_ID,
+        0,
+        t_boot.elapsed().as_millis(),
+        "1970-01-01T00:00:00Z",
+        false,
+        "offline",
+        "will",
+        "A",
+    )
+    .unwrap();
+    let pkt_conn = buat_paket_connect_lwt(MQTT_DEVICE_ID, &topik_online, lwt_json.as_bytes(), 30).unwrap();
+    if kirim_semua(io, &pkt_conn).await.is_err() {
+        return;
+    }
+
+    // Baca CONNACK (4 byte: 0x20, 0x02, flags, rc)
+    let mut ack = [0_u8; 4];
+    match io.read(&mut ack).await {
+        Ok(n) if n >= 4 && ack[0] == 0x20 && ack[3] == 0x00 => {
+            println!("[MQTT] CONNACK OK! Terhubung ke broker HiveMQ.");
+        }
+        other => {
+            println!("[MQTT] CONNACK gagal ({:?}), coba lagi...", other);
+            return;
+        }
+    }
+
+    // 2. Terbitkan state/online (online/boot, retained) & subscribe OTA
+    *msg_seq = msg_seq.wrapping_add(1);
+    let online_json = buat_muatan_online(
+        MQTT_DEVICE_ID,
+        *msg_seq,
+        t_boot.elapsed().as_millis(),
+        "1970-01-01T00:00:00Z",
+        false,
+        "online",
+        "boot",
+        "A",
+    )
+    .unwrap();
+    let p_on = buat_paket_publish(&topik_online, online_json.as_bytes(), 1, true, *pkt_id).unwrap();
+    *pkt_id = pkt_id.wrapping_add(1).max(1);
+    let _ = kirim_semua(io, &p_on).await;
+
+    let klien_ota = KlienOta::baru(crate::telemetri::FW_VERSION, 1);
+    if let Some(ota_idle) = klien_ota.format_status_json(MQTT_DEVICE_ID, *msg_seq, t_boot.elapsed().as_millis(), "none") {
+        if let Some(p_ota) = buat_paket_publish(&topik_ota_status, ota_idle.as_bytes(), 1, false, *pkt_id) {
+            *pkt_id = pkt_id.wrapping_add(1).max(1);
+            let _ = kirim_semua(io, &p_ota).await;
+        }
+    }
+
+    for flt in [&topik_ota_offer, &topik_ota_chunk] {
+        if let Some(p_sub) = buat_paket_subscribe(flt, *pkt_id) {
+            *pkt_id = pkt_id.wrapping_add(1).max(1);
+            let _ = kirim_semua(io, &p_sub).await;
+        }
+    }
+
+    // 3. Lingkar telemetri kontinu mode `replay` (tiap 5 detik ke sample_enose + kontrak P3)
+    let mut iter_sesi: u32 = 0;
+    let mut sample_id: u32 = 1;
+    loop {
+        let up_ms = t_boot.elapsed().as_millis();
+        if limiter.boleh_terbit(up_ms) {
+            let (_no, id_jendela, _target_asli, fitur) = match sumber.berikutnya() {
+                Some(v) => v,
+                None => {
+                    sumber.ulang();
+                    sumber.berikutnya().unwrap()
+                }
+            };
+            let t0 = Instant::now();
+            let hasil = inferensi::jalankan_inferensi(black_box(fitur));
+            let dt_us = t0.elapsed().as_micros();
+
+            // 3a. Terbitkan ke topik kontrak resmi P3 (iot5/.../telemetry/inference)
+            *msg_seq = msg_seq.wrapping_add(1);
+            let mut src_id: String<40> = String::new();
+            let _ = write!(&mut src_id, "D3:eth_ch4:win{:04}", id_jendela);
+            let payload = buat_muatan_inference(
+                MQTT_DEVICE_ID,
+                *msg_seq,
+                up_ms,
+                "1970-01-01T00:00:00Z",
+                false,
+                &hasil,
+                dt_us,
+                &src_id,
+            )
+            .unwrap();
+            let p_inf = buat_paket_publish(&topik_inf, payload.as_bytes(), 1, false, *pkt_id).unwrap();
+            *pkt_id = pkt_id.wrapping_add(1).max(1);
+
+            if kirim_semua(io, &p_inf).await.is_err() {
+                *publish_gagal = publish_gagal.saturating_add(1);
+                println!("[MQTT] Kirim P3 inference gagal, menyambung ulang...");
+                break;
+            }
+
+            // 3b. Terbitkan juga ke topik `sample_enose` untuk dashboard teman 5C
+            let mut leg_payload: String<512> = String::new();
+            let _ = write!(
+                &mut leg_payload,
+                "{{\"sample_id\":{},\"score\":{:.2},\"accuracy\":{:.2},\"source\":\"enose\",\"device_id\":\"{}\",\"firmware_version\":\"{}\",\"suhu\":{:.2},\"kelembapan\":{:.2},\"dht2_temp\":0.00,\"dht2_hum\":0.00,\"status\":\"Normal\",\"cycle_tick\":{},\"features\":[{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0},{:.0}],\"network_ip\":\"{}\",\"network_gateway\":\"{}\",\"network_mask\":\"24\",\"wifi_connected\":true}}",
+                sample_id,
+                hasil.etilena_ppm,
+                hasil.metana_ppm,
+                MQTT_DEVICE_ID,
+                crate::telemetri::FW_VERSION,
+                hasil.etilena_ppm,
+                hasil.metana_ppm,
+                iter_sesi * 5,
+                fitur[0], fitur[5], fitur[10], fitur[15],
+                fitur[20], fitur[25], fitur[30], fitur[35],
+                ip_str,
+                gw_str
+            );
+            if let Some(p_leg) = buat_paket_publish("sample_enose", leg_payload.as_bytes(), 0, false, 0) {
+                if kirim_semua(io, &p_leg).await.is_err() {
+                    *publish_gagal = publish_gagal.saturating_add(1);
+                    break;
+                }
+            }
+            println!(
+                ">>> SUKSES PUBLISH sample={} win={} | etilena={:.2} ppm, metana={:.2} ppm ({} us)",
+                sample_id, id_jendela, hasil.etilena_ppm, hasil.metana_ppm, dt_us
+            );
+            sample_id = if sample_id >= 18 { 1 } else { sample_id + 1 };
+            iter_sesi = iter_sesi.wrapping_add(1);
+
+            if iter_sesi % 6 == 0 {
+                *msg_seq = msg_seq.wrapping_add(1);
+                let hlth = buat_muatan_health(
+                    MQTT_DEVICE_ID,
+                    *msg_seq,
+                    up_ms,
+                    "1970-01-01T00:00:00Z",
+                    false,
+                    esp_alloc::HEAP.free() as u32,
+                    -55,
+                    reconnect_count,
+                    *publish_gagal,
+                    "power_on",
+                    "A",
+                )
+                .unwrap();
+                if let Some(p_h) = buat_paket_publish(&topik_health, hlth.as_bytes(), 1, false, *pkt_id) {
+                    *pkt_id = pkt_id.wrapping_add(1).max(1);
+                    if kirim_semua(io, &p_h).await.is_err() {
+                        break;
+                    }
+                }
+            } else if iter_sesi % 3 == 0 {
+                if kirim_semua(io, &PAKET_PINGREQ).await.is_err() {
+                    break;
+                }
+            }
+        }
+        Timer::after(Duration::from_millis(5000)).await;
+    }
+}
+
+/// Menjalankan klien Wi-Fi + DHCP + DNS + TLS/TCP + MQTT 3.1.1 nyata untuk mode `replay` kontinu
 /// (T-MQTT-01, T-MQTT-02, T-MQTT-03, T-MQTT-05, T-MQTT-06, dan langganan OTA).
 pub async fn jalankan_klien_mqtt_wifi(
     spawner: Spawner,
@@ -301,16 +517,8 @@ pub async fn jalankan_klien_mqtt_wifi(
     broker_host: &'static str,
     t_boot: Instant,
 ) -> ! {
-    let broker_ip = match parse_ipv4(broker_host) {
-        Some(ip) => ip,
-        None => {
-            println!("[MQTT] MQTT_BROKER_HOST='{}' harus berupa alamat IPv4 (mis. 192.168.1.10).", broker_host);
-            loop {
-                Timer::after(Duration::from_secs(10)).await;
-            }
-        }
-    };
     let broker_port = parse_port();
+    let use_tls = broker_port == 8883;
 
     let controller = WifiController::new(wifi_periph, Default::default())
         .expect("gagal inisialisasi WifiController");
@@ -325,41 +533,62 @@ pub async fn jalankan_klien_mqtt_wifi(
     spawner.spawn(net_runner_task(runner).expect("gagal spawn net_runner_task"));
 
     println!("[NET] Menunggu IP DHCP...");
+    let mut ip_str: String<24> = String::new();
+    let mut gw_str: String<24> = String::new();
     loop {
         if let Some(cfg) = stack.config_v4() {
+            let _ = write!(&mut ip_str, "{}", cfg.address.address());
+            if let Some(gw) = cfg.gateway {
+                let _ = write!(&mut gw_str, "{}", gw);
+            } else {
+                let _ = gw_str.push_str("0.0.0.0");
+            }
             println!("[NET] IPv4 diperoleh: {}", cfg.address);
             break;
         }
         Timer::after(Duration::from_millis(500)).await;
     }
 
+    // Resolve IP broker (mendukung IPv4 literal maupun hostname DNS seperti HiveMQ Cloud)
+    let broker_ip = match parse_ipv4(broker_host) {
+        Some(ip) => ip,
+        None => {
+            println!("[DNS] Mencari IP untuk '{}' ...", broker_host);
+            loop {
+                match stack.dns_query(broker_host, DnsQueryType::A).await {
+                    Ok(addrs) if !addrs.is_empty() => {
+                        let embassy_net::IpAddress::Ipv4(v4) = addrs[0];
+                        println!("[DNS] Terpecahkan: {} -> {}", broker_host, v4);
+                        break v4;
+                    }
+                    other => {
+                        println!("[DNS] Gagal ({:?}), ulang 3 detik...", other);
+                        Timer::after(Duration::from_secs(3)).await;
+                    }
+                }
+            }
+        }
+    };
+
     let mut rx_buf = [0_u8; 4096];
     let mut tx_buf = [0_u8; 4096];
+    let tls = if use_tls {
+        Some(Tls::new(TLS_RNG.init(EspRng(Rng::new()))).expect("gagal init MbedTLS"))
+    } else {
+        None
+    };
     let mut reconnect_count: u32 = 0;
     let mut publish_gagal: u32 = 0;
     let mut msg_seq: u32 = 0;
     let mut pkt_id: u16 = 1;
     let mut sumber = SumberReplay::baru();
-    let mut limiter = PembatasLaju::baru(1000); // maks 1 pesan/detik sesuai kontrak
-
-    let mut topik_online: String<96> = String::new();
-    let mut topik_inf: String<96> = String::new();
-    let mut topik_health: String<96> = String::new();
-    let mut topik_ota_status: String<96> = String::new();
-    let mut topik_ota_offer: String<96> = String::new();
-    let mut topik_ota_chunk: String<96> = String::new();
-    let _ = write!(&mut topik_online, "iot5/{}/{}/state/online", MQTT_TENANT, MQTT_DEVICE_ID);
-    let _ = write!(&mut topik_inf, "iot5/{}/{}/telemetry/inference", MQTT_TENANT, MQTT_DEVICE_ID);
-    let _ = write!(&mut topik_health, "iot5/{}/{}/telemetry/health", MQTT_TENANT, MQTT_DEVICE_ID);
-    let _ = write!(&mut topik_ota_status, "iot5/{}/{}/ota/status", MQTT_TENANT, MQTT_DEVICE_ID);
-    let _ = write!(&mut topik_ota_offer, "iot5/{}/{}/ota/offer", MQTT_TENANT, MQTT_DEVICE_ID);
-    let _ = write!(&mut topik_ota_chunk, "iot5/{}/{}/ota/chunk", MQTT_TENANT, MQTT_DEVICE_ID);
+    let mut limiter = PembatasLaju::baru(4500);
 
     loop {
         let mut socket = TcpSocket::new(stack, &mut rx_buf, &mut tx_buf);
-        socket.set_timeout(Some(Duration::from_secs(15)));
+        socket.set_timeout(Some(Duration::from_secs(20)));
 
-        println!("[MQTT] Menyambung TCP ke {}:{} ...", broker_ip, broker_port);
+        println!("[MQTT] Menyambung TCP ke {}:{} (tls={})...", broker_ip, broker_port, use_tls);
         if let Err(e) = socket.connect((broker_ip, broker_port)).await {
             println!("[MQTT] Gagal sambung TCP: {:?}, ulang 5 detik...", e);
             reconnect_count = reconnect_count.saturating_add(1);
@@ -367,144 +596,59 @@ pub async fn jalankan_klien_mqtt_wifi(
             continue;
         }
 
-        // 1. Kirim CONNECT + LWT state/online (offline/will, QoS 1, retained)
-        let lwt_json = buat_muatan_online(
-            MQTT_DEVICE_ID,
-            0,
-            t_boot.elapsed().as_millis(),
-            "1970-01-01T00:00:00Z",
-            false,
-            "offline",
-            "will",
-            "A",
-        )
-        .unwrap();
-        let pkt_conn = buat_paket_connect_lwt(MQTT_DEVICE_ID, &topik_online, lwt_json.as_bytes(), 30).unwrap();
-        if kirim_semua(&mut socket, &pkt_conn).await.is_err() {
-            reconnect_count = reconnect_count.saturating_add(1);
-            Timer::after(Duration::from_secs(5)).await;
-            continue;
-        }
+        if let Some(ref tls) = tls {
+            let mut sni_buf: Vec<u8, 128> = Vec::new();
+            let _ = sni_buf.extend_from_slice(broker_host.as_bytes());
+            let _ = sni_buf.push(0);
+            let server_name_cstr = core::ffi::CStr::from_bytes_with_nul(&sni_buf).ok();
 
-        // Baca CONNACK (4 byte: 0x20, 0x02, flags, rc)
-        let mut ack = [0_u8; 4];
-        match socket.read(&mut ack).await {
-            Ok(n) if n >= 4 && ack[0] == 0x20 && ack[3] == 0x00 => {
-                println!("[MQTT] CONNACK OK! Menerbitkan state/online & subscribe OTA...");
-            }
-            other => {
-                println!("[MQTT] CONNACK gagal ({:?}), coba lagi...", other);
-                reconnect_count = reconnect_count.saturating_add(1);
-                Timer::after(Duration::from_secs(5)).await;
-                continue;
-            }
-        }
+            let mut cfg = ClientSessionConfig::new();
+            cfg.auth_mode = AuthMode::None;
+            cfg.min_version = TlsVersion::Tls1_2;
+            cfg.server_name = server_name_cstr;
 
-        // 2. Terbitkan state/online (online/boot, retained) & subscribe ota/offer + ota/chunk
-        msg_seq = msg_seq.wrapping_add(1);
-        let online_json = buat_muatan_online(
-            MQTT_DEVICE_ID,
-            msg_seq,
-            t_boot.elapsed().as_millis(),
-            "1970-01-01T00:00:00Z",
-            false,
-            "online",
-            "boot",
-            "A",
-        )
-        .unwrap();
-        let p_on = buat_paket_publish(&topik_online, online_json.as_bytes(), 1, true, pkt_id).unwrap();
-        pkt_id = pkt_id.wrapping_add(1).max(1);
-        let _ = kirim_semua(&mut socket, &p_on).await;
-
-        let klien_ota = KlienOta::baru(crate::telemetri::FW_VERSION, 1);
-        if let Some(ota_idle) = klien_ota.format_status_json(MQTT_DEVICE_ID, msg_seq, t_boot.elapsed().as_millis(), "none") {
-            if let Some(p_ota) = buat_paket_publish(&topik_ota_status, ota_idle.as_bytes(), 1, false, pkt_id) {
-                pkt_id = pkt_id.wrapping_add(1).max(1);
-                let _ = kirim_semua(&mut socket, &p_ota).await;
-            }
-        }
-
-        for flt in [&topik_ota_offer, &topik_ota_chunk] {
-            if let Some(p_sub) = buat_paket_subscribe(flt, pkt_id) {
-                pkt_id = pkt_id.wrapping_add(1).max(1);
-                let _ = kirim_semua(&mut socket, &p_sub).await;
-            }
-        }
-
-        // 3. Lingkar telemetri kontinu mode `replay` (maks 1 pesan/detik)
-        let mut iter_sesi: u32 = 0;
-        loop {
-            let up_ms = t_boot.elapsed().as_millis();
-            if limiter.boleh_terbit(up_ms) {
-                let (_no, id_jendela, _target_asli, fitur) = match sumber.berikutnya() {
-                    Some(v) => v,
-                    None => {
-                        sumber.ulang();
-                        sumber.berikutnya().unwrap()
+            println!("[TLS] Melakukan handshake TLS 1.2 ke {} ...", broker_host);
+            let mut tls_session =
+                match Session::new(tls.reference(), socket, &SessionConfig::Client(cfg)) {
+                    Ok(s) => s,
+                    Err(e) => {
+                        println!("[TLS] Handshake gagal: {:?}, ulang 5 detik...", e);
+                        reconnect_count = reconnect_count.saturating_add(1);
+                        Timer::after(Duration::from_secs(5)).await;
+                        continue;
                     }
                 };
-                let t0 = Instant::now();
-                let hasil = inferensi::jalankan_inferensi(black_box(fitur));
-                let dt_us = t0.elapsed().as_micros();
-
-                msg_seq = msg_seq.wrapping_add(1);
-                let mut src_id: String<40> = String::new();
-                let _ = write!(&mut src_id, "D3:eth_ch4:win{:04}", id_jendela);
-                let payload = buat_muatan_inference(
-                    MQTT_DEVICE_ID,
-                    msg_seq,
-                    up_ms,
-                    "1970-01-01T00:00:00Z",
-                    false,
-                    &hasil,
-                    dt_us,
-                    &src_id,
-                )
-                .unwrap();
-                let p_inf = buat_paket_publish(&topik_inf, payload.as_bytes(), 1, false, pkt_id).unwrap();
-                pkt_id = pkt_id.wrapping_add(1).max(1);
-
-                if kirim_semua(&mut socket, &p_inf).await.is_err() {
-                    publish_gagal = publish_gagal.saturating_add(1);
-                    println!("[MQTT] Kirim gagal, menyambung ulang...");
-                    break;
-                }
-                iter_sesi = iter_sesi.wrapping_add(1);
-
-                // Terbitkan telemetry/health setiap 30 pesan (~30 detik) + PINGREQ setiap 15 detik
-                if iter_sesi % 30 == 0 {
-                    msg_seq = msg_seq.wrapping_add(1);
-                    let hlth = buat_muatan_health(
-                        MQTT_DEVICE_ID,
-                        msg_seq,
-                        up_ms,
-                        "1970-01-01T00:00:00Z",
-                        false,
-                        esp_alloc::HEAP.free() as u32,
-                        -55,
-                        reconnect_count,
-                        publish_gagal,
-                        "power_on",
-                        "A",
-                    )
-                    .unwrap();
-                    if let Some(p_h) = buat_paket_publish(&topik_health, hlth.as_bytes(), 1, false, pkt_id) {
-                        pkt_id = pkt_id.wrapping_add(1).max(1);
-                        if kirim_semua(&mut socket, &p_h).await.is_err() {
-                            break;
-                        }
-                    }
-                } else if iter_sesi % 15 == 0 {
-                    if kirim_semua(&mut socket, &PAKET_PINGREQ).await.is_err() {
-                        break;
-                    }
-                }
-            }
-            Timer::after(Duration::from_millis(1000)).await;
+            println!("[TLS] Handshake OK!");
+            jalankan_sesi_mqtt(
+                &mut tls_session,
+                &ip_str,
+                &gw_str,
+                t_boot,
+                &mut sumber,
+                &mut limiter,
+                reconnect_count,
+                &mut publish_gagal,
+                &mut msg_seq,
+                &mut pkt_id,
+            )
+            .await;
+        } else {
+            jalankan_sesi_mqtt(
+                &mut socket,
+                &ip_str,
+                &gw_str,
+                t_boot,
+                &mut sumber,
+                &mut limiter,
+                reconnect_count,
+                &mut publish_gagal,
+                &mut msg_seq,
+                &mut pkt_id,
+            )
+            .await;
         }
 
         reconnect_count = reconnect_count.saturating_add(1);
-        Timer::after(Duration::from_secs(3)).await;
+        Timer::after(Duration::from_secs(5)).await;
     }
 }

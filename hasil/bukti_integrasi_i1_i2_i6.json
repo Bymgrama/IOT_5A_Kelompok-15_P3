@@ -1,0 +1,47 @@
+{
+  "skema": "integrasi_5a_5c_v1.0",
+  "kelompok_5a": 15,
+  "tugas": "P3",
+  "device_id": "esp32-enose-01",
+  "tenant": "kel15",
+  "broker_uji": "broker.hivemq.com:1883",
+  "platform_5c": "IoT-5C-K6-Gas-Edge (layanan_ingestion.py + server_dasbor.py + SQLite iot5_5c.db)",
+  "I1": {
+    "status": "LULUS",
+    "keterangan": "Pemeriksaan silang kontrak v1.0 & validasi skema JSON (0 surat mati)"
+  },
+  "I2": {
+    "status": "LULUS",
+    "mulai_utc": "2026-12-17T16:20:01Z",
+    "selesai_utc": "2026-12-17T16:51:52Z",
+    "durasi_menit": 31.85,
+    "telemetri_inferensi_baris": 371,
+    "telemetri_health_baris": 61,
+    "ota_status_baris": 1,
+    "penerimaan_diterima": 435,
+    "penerimaan_duplikat_dibuang": 66,
+    "surat_mati": 0,
+    "laju_penolakan_persen": 0.0,
+    "latensi_inferensi_us": {
+      "min": 253,
+      "rata_rata": 256.27,
+      "maks": 360
+    }
+  },
+  "I3_I4": {
+    "status": "BELUM",
+    "keterangan": "Kampanye OTA live via broker 5C belum dijalankan (uji T-OTA-01..07 lokal di papan lulus)"
+  },
+  "I5": {
+    "status": "BELUM",
+    "keterangan": "Pembangkitan laporan PDF otomatis 5C atas periode I2 belum dijalankan"
+  },
+  "I6": {
+    "status": "LULUS",
+    "putus_wifi_wib": "23:51:53",
+    "pulih_mulai_wib": "23:52:49",
+    "waktu_pulih_detik": 3.1,
+    "lwt_tercatat": "luring (hilang kontak / will)",
+    "keterangan": "Putus hotspot Ujicoba terdeteksi, retry tiap 5 detik tanpa panic, LWT tercatat di dasbor 5C, dan pulih otomatis ke broker dalam 3.1 detik setelah AP menyala"
+  }
+}

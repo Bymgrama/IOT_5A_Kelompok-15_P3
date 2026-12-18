@@ -71,12 +71,15 @@ pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 | Gambar 4 (`waktu_inferensi_cdf.pdf`) | `hasil/waktu_inferensi.csv`, `dok/dat/waktu_inferensi_cdf.dat` | `tools/tangkap_uji_m4.py`, `dok/gnuplot/waktu_inferensi_cdf.gp` |
 | Gambar 5 (`ota_timeline.pdf`) | `hasil/ota_status_T-OTA-01..07.log`, `dok/dat/ota_timeline.dat` | `tools/tangkap_uji_m5_m6.py`, `dok/gnuplot/ota_timeline.gp` |
 
+| Berita Acara & Bukti Integrasi 5C (`I1`, `I2`, `I6`) | `kontrak/berita_acara_integrasi_I1_I6.md`, `hasil/bukti_integrasi_i1_i2_i6.json` | Pengujian langsung + SQLite `iot5_5c.db` |
+
 ## 5. Daftar Butir yang Belum Selesai (Status Terbuka)
-- Konfirmasi pasangan kelompok Kelas 5C, alamat broker MQTT, `{tenant}`, dan `{device_id}` untuk pengesahan final Kontrak v1.0 (M2) dan uji integrasi ujung ke ujung I1–I6 + Berita Acara Integrasi.
+- **Uji integrasi I1, I2, I6 (LULUS):** Terhubung ke broker `broker.hivemq.com:1883` (serta terverifikasi TLS 1.2 `mbedtls-rs` ke HiveMQ Cloud `8883`), diterima oleh platform 5C (`IoT-5C-K6-Gas-Edge`) selama `31,85` menit (`371` baris `telemetri_inferensi`, `435` diterima, `0` ditolak), serta uji ketahanan LWT & pemulihan `3,1` detik.
+- **Uji kampanye OTA ujung-ke-ujung (`I3`, `I4`) dan laporan PDF otomatis 5C (`I5`):** Belum dijalankan melalui server OTA cloud 5C (uji `T-OTA-01..07` lokal di papan lulus).
 - **Mode `live` (tidak dijalankan):** penugasan tidak menggunakan perangkat keras sensor gas & ADC eksternal; keterbatasan ini dicatat eksplisit pada laporan akhir.
 
 ## 6. Daftar Pernyataan `[PERLU VERIFIKASI]`
-- Uji integrasi broker MQTT dan kampanye OTA ujung ke ujung bersama pasangan Kelas 5C (menunggu alamat broker dari 5C).
+- Kampanye OTA ujung-ke-ujung (`I3`–`I4`) dan pembangkitan laporan PDF otomatis 5C (`I5`) melalui server cloud 5C.
 
 ## 7. Pernyataan Kredensial
 Arsip dan repositori ini tidak memuat kredensial, kata sandi, token, maupun kunci privat. Seluruh nilai rahasia ditempatkan pada berkas lokal yang diabaikan oleh `.gitignore`.

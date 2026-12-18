@@ -70,8 +70,8 @@ pub fn buat_muatan_inference(
 \"ts\":\"{}\",\"ts_sync\":{},\"uptime_ms\":{},\"fw_version\":\"{}\",\
 \"mode\":\"replay\",\"synthetic\":false,\
 \"model_id\":\"{}\",\"model_sha256\":\"{}\",\"tugas\":\"regresi\",\
-\"label\":null,\"skor\":null,\
-\"nilai\":{{\"etilena_ppm\":{:.4},\"metana_ppm\":{:.4}}},\"nilai_satuan\":\"ppm\",\
+\"label\":\"etilena_metana\",\"skor\":[{:.4},{:.4}],\
+\"nilai\":{{\"etilena_ppm\":{:.4},\"metana_ppm\":{:.4},\"ethylene_ppm\":{:.4},\"methane_ppm\":{:.4}}},\"nilai_satuan\":\"ppm\",\
 \"latensi_inferensi_us\":{},\"sumber_cuplikan\":\"{}\"}}",
         SCHEMA_VERSION,
         device_id,
@@ -83,6 +83,10 @@ pub fn buat_muatan_inference(
         FW_VERSION,
         MODEL_ID,
         MODEL_SHA256,
+        hasil.etilena_ppm,
+        hasil.metana_ppm,
+        hasil.etilena_ppm,
+        hasil.metana_ppm,
         hasil.etilena_ppm,
         hasil.metana_ppm,
         latensi_us,

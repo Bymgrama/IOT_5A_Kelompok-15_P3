@@ -385,8 +385,8 @@ async fn main(spawner: Spawner) {
     let config = esp_hal::Config::default().with_cpu_clock(CpuClock::max());
     let peripherals = esp_hal::init(config);
 
-    // Alokasi heap 72 KiB untuk driver Wi-Fi esp-radio + Embassy
-    esp_alloc::heap_allocator!(size: 72 * 1024);
+    // Alokasi heap 96 KiB untuk driver Wi-Fi esp-radio + Embassy + TLS
+    esp_alloc::heap_allocator!(size: 128 * 1024);
 
     let timg0 = TimerGroup::new(peripherals.TIMG0);
     esp_rtos::start(timg0.timer0, peripherals.FROM_CPU_INTR0);
