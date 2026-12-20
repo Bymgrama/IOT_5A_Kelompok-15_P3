@@ -74,7 +74,7 @@ pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 | Berita Acara & Bukti Integrasi 5C (`I1`, `I2`, `I6`) | `kontrak/berita_acara_integrasi_I1_I6.md`, `hasil/bukti_integrasi_i1_i2_i6.json` | Pengujian langsung + SQLite `iot5_5c.db` |
 
 ## 5. Daftar Butir yang Belum Selesai (Status Terbuka)
-- **Uji integrasi I1, I2, I6 (LULUS):** Terhubung ke broker `broker.hivemq.com:1883` (serta terverifikasi TLS 1.2 `mbedtls-rs` ke HiveMQ Cloud `8883`), diterima oleh platform 5C (`IoT-5C-K6-Gas-Edge`) selama `31,85` menit (`371` baris `telemetri_inferensi`, `435` diterima, `0` ditolak), serta uji ketahanan LWT & pemulihan `3,1` detik.
+- **Uji integrasi I1, I2, I6 (LULUS):** Terhubung ke broker `broker.hivemq.com:1883` (`18.195.105.41:1883`, serta terverifikasi TLS 1.2 `mbedtls-rs` ke HiveMQ Cloud `8883`), diterima oleh platform 5C (`IoT-5C-K6-Gas-Edge`) selama `36,78` menit (`323` pesan terbit di `hasil/serial_sesi.log` vs `315` baris `telemetri_inferensi` tersimpan, `10` duplikat dibuang, `373` diterima, `0` surat mati), serta ketiga skenario ketahanan **I6** (putus Wi-Fi pulih `3,1` detik; cabut USB paksa memicu LWT `will` ~`70` detik; matikan ingestion `20` detik pulih otomatis dengan `10` pesan jeda tercatat hilang).
 - **Uji kampanye OTA ujung-ke-ujung (`I3`, `I4`) dan laporan PDF otomatis 5C (`I5`):** Belum dijalankan melalui server OTA cloud 5C (uji `T-OTA-01..07` lokal di papan lulus).
 - **Mode `live` (tidak dijalankan):** penugasan tidak menggunakan perangkat keras sensor gas & ADC eksternal; keterbatasan ini dicatat eksplisit pada laporan akhir.
 

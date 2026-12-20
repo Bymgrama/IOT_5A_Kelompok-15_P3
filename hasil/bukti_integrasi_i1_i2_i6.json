@@ -4,7 +4,7 @@
   "tugas": "P3",
   "device_id": "esp32-enose-01",
   "tenant": "kel15",
-  "broker_uji": "broker.hivemq.com:1883",
+  "broker_uji": "broker.hivemq.com:1883 (18.195.105.41:1883)",
   "platform_5c": "IoT-5C-K6-Gas-Edge (layanan_ingestion.py + server_dasbor.py + SQLite iot5_5c.db)",
   "I1": {
     "status": "LULUS",
@@ -12,25 +12,30 @@
   },
   "I2": {
     "status": "LULUS",
-    "mulai_utc": "2026-12-17T16:20:01Z",
-    "selesai_utc": "2026-12-17T16:51:52Z",
-    "durasi_menit": 31.85,
-    "telemetri_inferensi_baris": 371,
-    "telemetri_health_baris": 61,
+    "mulai_utc": "2026-12-20T21:04:02Z",
+    "selesai_utc": "2026-12-20T21:40:49Z",
+    "durasi_menit": 36.78,
+    "terbit_5a_serial_inf": 323,
+    "telemetri_inferensi_baris": 315,
+    "duplikat_inferensi_dibuang": 10,
+    "selisih_5a_vs_5c": 8,
+    "penjelasan_selisih": "323 pesan SUKSES PUBLISH tercatat pada hasil/serial_sesi.log vs 315 baris tersimpan di iot5_5c.db (selisih bersih 8 baris); 10 pesan telemetry/inference dibuang oleh deduplikasi UNIQUE(device_id, msg_id) akibat tumpang tindih nomor urut sebelum reset papan dan retransmisi QoS 1; 0 pesan ditolak ke surat mati.",
+    "telemetri_health_baris": 54,
+    "state_online_baris": 3,
     "ota_status_baris": 1,
-    "penerimaan_diterima": 435,
-    "penerimaan_duplikat_dibuang": 66,
+    "penerimaan_diterima_total": 373,
+    "penerimaan_duplikat_total": 16,
     "surat_mati": 0,
     "laju_penolakan_persen": 0.0,
     "latensi_inferensi_us": {
-      "min": 253,
-      "rata_rata": 256.27,
-      "maks": 360
+      "min": 251,
+      "rata_rata": 257.81,
+      "maks": 317
     }
   },
   "I3_I4": {
     "status": "BELUM",
-    "keterangan": "Kampanye OTA live via broker 5C belum dijalankan (uji T-OTA-01..07 lokal di papan lulus)"
+    "keterangan": "Kampanye OTA live via server cloud 5C belum dijalankan (uji T-OTA-01..04, 06..07 lokal di papan lulus)"
   },
   "I5": {
     "status": "BELUM",
@@ -38,10 +43,27 @@
   },
   "I6": {
     "status": "LULUS",
-    "putus_wifi_wib": "23:51:53",
-    "pulih_mulai_wib": "23:52:49",
-    "waktu_pulih_detik": 3.1,
-    "lwt_tercatat": "luring (hilang kontak / will)",
-    "keterangan": "Putus hotspot Ujicoba terdeteksi, retry tiap 5 detik tanpa panic, LWT tercatat di dasbor 5C, dan pulih otomatis ke broker dalam 3.1 detik setelah AP menyala"
+    "skenario_1_jaringan_diputus": {
+      "hotspot_uji": "Ujicoba & aBin's",
+      "putus_wib": "23:51:53 (2026-12-17)",
+      "pulih_mulai_wib": "23:52:49 (2026-12-17)",
+      "waktu_pulih_detik": 3.1,
+      "keterangan": "Putus Wi-Fi terdeteksi, retry tiap 5 detik tanpa panic, pulih otomatis 3.1 detik setelah AP menyala"
+    },
+    "skenario_2_papan_dimatikan_paksa": {
+      "tanggal_wib": "2026-12-21 01:26 WIB",
+      "waktu_lwt_terbit_detik": 70,
+      "lwt_tercatat": "luring (hilang kontak / will)",
+      "pulih_setelah_colok_detik": 10,
+      "keterangan": "Cabut USB paksa memicu LWT will setelah ~70 detik (1.5x keepalive 30s + tenggang TCP); kembali publish setelah dicolok ulang"
+    },
+    "skenario_3_ingestion_dimatikan": {
+      "tanggal_wib": "2026-12-21 01:32:23 - 01:32:43 WIB",
+      "durasi_mati_detik": 20,
+      "baris_sebelum": 49,
+      "baris_sesudah": 53,
+      "pesan_hilang_seq": "esp32-enose-01-inf-000000080..000000089 (10 pesan selama jeda 18:32:10Z-18:33:02Z akibat clean_session=True)",
+      "keterangan": "Layanan ingestion pulih otomatis setelah dinyalakan kembali dan melanjutkan penyimpanan telemetri"
+    }
   }
 }
