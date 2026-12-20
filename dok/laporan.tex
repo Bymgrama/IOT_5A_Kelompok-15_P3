@@ -1,11 +1,12 @@
 \documentclass[10pt,a4paper]{article}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
+\usepackage[indonesian]{babel}
 \usepackage{mathptmx}
 \usepackage[scaled=0.90]{helvet}
 \usepackage{courier}
 \usepackage[a4paper,margin=2.0cm,headheight=14pt]{geometry}
-\usepackage{amsmath,graphicx,booktabs,tabularx,longtable,array}
+\usepackage{amsmath,graphicx,booktabs,tabularx,longtable,array,placeins}
 \usepackage[table]{xcolor}
 \usepackage{caption}
 \usepackage{enumitem}
@@ -38,9 +39,9 @@
 \vspace{8pt}
 
 \noindent\textbf{\small RINGKASAN EKSEKUTIF}\\[2pt]
-Dokumen ini melaporkan perancangan, implementasi, dan hasil pengujian sisi tepi (\textit{edge}) untuk tugas \textbf{P3 / D3} (\textit{Gas Sensor Array Under Dynamic Gas Mixtures}) \cite{uci_d3_dynamic,fonollosa2015reservoir} pada papan ESP32-S3 (revisi v0.2, SRAM internal 512~KB, CPU 240~MHz, MAC \texttt{e8:f6:0a:ce:03:78} merujuk lembar data resmi versi 2.2 \cite{esp32s3_datasheet}) dengan firmware \textbf{Embedded Rust Jalur A} (\texttt{no\_std}, \texttt{esp-hal 1.2.3}) \cite{esphal_docs}. Tahapan yang telah diselesaikan meliputi penyiapan dan audit himpunan data serta verifikasi flash papan fisik (M1), penetapan kontrak MQTT/OTA v1.0 beserta penerbit tiruan Python (M2), pelatihan dan evaluasi model regresi Python bebas kebocoran data serta pembuktian determinisme dua jalan (M3), kuantisasi \texttt{i16} simetris per baris, pembangkitan otomatis \path{firmware/src/model.rs}, dan verifikasi eksekusi 100 vektor acuan serta 1.000 kali pengukuran waktu inferensi di papan fisik (M4).
+Dokumen ini melaporkan perancangan, implementasi, dan hasil pengujian sisi tepi (\textit{edge}) untuk tugas \textbf{P3 / D3} (\textit{Gas Sensor Array Under Dynamic Gas Mixtures}) \cite{uci_d3_dynamic,fonollosa2015reservoir} pada papan ESP32-S3 (revisi v0.2, SRAM internal 512~KB, CPU 240~MHz, MAC \texttt{e8:f6:0a:ce:03:78} merujuk lembar data resmi versi 2.2 \cite{esp32s3_datasheet}) dengan firmware \textbf{Embedded Rust Jalur A} (\texttt{no\_std}, \texttt{esp-hal 1.2.3}) \cite{esphal_docs}. Tahapan yang telah diselesaikan meliputi penyiapan dan audit himpunan data (M1), penetapan kontrak MQTT/OTA v1.0 (M2), pelatihan dan evaluasi model regresi Python bebas kebocoran data serta pembuktian determinisme dua jalan (M3), kuantisasi \texttt{i16} simetris per baris, pembangkitan otomatis \path{firmware/src/model.rs} (SHA-256 \texttt{e88bdb0d7ec2bc0b...}), biner firmware \texttt{iot5-edge} (SHA-256 \texttt{0d4a13567da4af75...}), serta verifikasi eksekusi 100 vektor acuan dan 1.000 kali pengukuran waktu inferensi di papan fisik (M4).
 
-Pada sisi telemetri dan integrasi bersama Platform Kelas 5C (\path{layanan_ingestion.py}, \path{server_dasbor.py}, basis data SQLite \path{iot5_5c.db}), firmware telah diuji pada broker HiveMQ Cloud (\texttt{8883} TLS~1.2 via \texttt{mbedtls-rs}) dan \path{broker.hivemq.com:1883}, serta lulus uji integrasi \textbf{I1} (validasi skema kontrak v1.0, 0 surat mati), \textbf{I2} (telemetri kontinu mode \texttt{replay} selama 31{,}85~menit; 371~baris \texttt{telemetri\_inferensi} masuk ke panel D3 dasbor 5C, 61~\texttt{telemetri\_health}, 435~pesan diterima, 0\% penolakan, latensi rata-rata 256{,}27~$\mu$s), dan \textbf{I6} (deteksi putus hotspot memicu LWT \texttt{will} pada panel D1 dan pemulihan otomatis dalam 3{,}1~detik). Kampanye OTA melalui server cloud 5C (\textbf{I3}--\textbf{I4}), pembangkitan laporan PDF otomatis 5C (\textbf{I5}), dan akuisisi sensor gas fisik mode \texttt{live} (\texttt{T-LIV-01}) masih berstatus terbuka dan dicatat jujur pada Bagian~5.
+Pada sisi telemetri dan integrasi bersama Platform Kelas 5C (\path{layanan_ingestion.py}, \path{server_dasbor.py}, basis data SQLite \path{iot5_5c.db}), firmware telah diuji pada broker HiveMQ Cloud (\texttt{8883} TLS~1.2 via \texttt{mbedtls-rs} + autentikasi) dan \path{broker.hivemq.com:1883}, serta lulus uji integrasi \textbf{I1} (validasi skema kontrak v1.0, 0 surat mati), \textbf{I2} (telemetri kontinu mode \texttt{replay} selama 31{,}85~menit di \path{broker.hivemq.com:1883}; 371~baris \texttt{telemetri\_inferensi} masuk ke panel D3 dasbor 5C, 61~\texttt{telemetri\_health}, 435~pesan diterima, 0\% penolakan, latensi rata-rata 256{,}27~$\mu$s), dan \textbf{I6} sebagian (deteksi putus hotspot memicu LWT \texttt{will} pada panel D1 dan pemulihan otomatis dalam 3{,}1~detik). Kampanye OTA melalui server cloud 5C (\textbf{I3}--\textbf{I4}), \textit{reboot watchdog} OTA fisik (\texttt{T-OTA-05}), pembangkitan laporan PDF otomatis 5C (\textbf{I5}), dua skenario gangguan I6 lainnya (broker mati \& papan mati paksa), serta akuisisi sensor gas fisik mode \texttt{live} (\texttt{T-LIV-01}) masih berstatus terbuka dan dicatat jujur pada Bagian~5.
 
 \section{Data dan Pembagiannya}
 Himpunan data D3 (\textit{Gas Sensor Array Under Dynamic Gas Mixtures}, donor Jordi Fonollosa, 2015-03-19, DOI \path{10.24432/C5WP4C}, lisensi CC BY 4.0, diunduh 2026-12-05) \cite{uci_d3_dynamic} diverifikasi integritasnya menggunakan SHA-256 pada \path{data/checksums.sha256} (awalan hash arsip \path{D3_dynamic_gas_mixtures.zip}: \texttt{8b6323b801363e11}).
@@ -75,12 +76,12 @@ Untuk mencegah kebocoran waktu dan jendela, pembagian mengikuti protokol \textbf
 \subsection{Pra-pemrosesan dan Validasi Silang Bersarang}
 Selama eksperimen validasi silang awal ditemukan satu jendela transien penyalaan DAQ di $t = 1{,}61$~s (resistansi puncak 9.090,91~k$\Omega$ dibandingkan maksimum 94,34~k$\Omega$ di sisa rekaman 11,6~jam). Tanpa menyentuh manifes uji beku, penskalaan fitur dirancang memakai \textbf{penskalaan robusta (median dan IQR) dengan penjepitan $z$-score $[-10, 10]$} pada \path{src/praproses.py}, yang dipasang \emph{hanya} di lipatan latih dan dibuktikan lewat uji unit \path{tools/uji_praproses.py}.
 
-Validasi silang bersarang blok waktu berjeda dijalankan di dalam blok pengembangan (5 lipatan luar $\times$ 3 lipatan dalam, dengan jeda 120~s dibuang di kedua sisi setiap blok validasi) dengan \textit{seed} tetap \texttt{20261503} dan parameter terpusat di \path{src/konfigurasi.yaml}. Dua model dibandingkan: garis dasar \textbf{Ridge Regression} dan kandidat TinyML \textbf{MLP Regressor ReLU (80--24--2)}. Pada MLP, normalisasi target dihitung di dalam lipatan latih lalu dilipat kembali secara eksak ke bobot lapisan keluaran sehingga inferensi langsung menghasilkan satuan ppm.
+Validasi silang bersarang blok waktu berjeda dijalankan di dalam blok pengembangan (5 lipatan luar $\times$ 3 lipatan dalam, dengan jeda 120~s dibuang di kedua sisi setiap blok validasi) dengan \textit{seed} tetap \texttt{20261503} dan parameter terpusat di \path{src/konfigurasi.yaml}. Dua model dibandingkan: garis dasar \textbf{Ridge Regression} dan kandidat TinyML \textbf{MLP Regressor ReLU (80--24--2)}. Pada MLP, normalisasi target dihitung di dalam lipatan latih lalu dilipat kembali secara eksak ke bobot lapisan keluaran sehingga inferensi langsung menghasilkan satuan ppm. Seluruh nilai simpangan baku ($\pm \sigma$) pada laporan ini dihitung sebagai \textbf{simpangan baku populasi} ($\text{ddof}=0$).
 
-\subsection{Arsitektur Firmware Rust Jalur A, Kuantisasi \texttt{i16}, dan Tata Letak Partisi}
-Implementasi papan target ESP32-S3 (SRAM internal 512~KB, CPU Xtensa LX7 240~MHz \cite{esp32s3_datasheet}) menggunakan \textbf{Embedded Rust Jalur A} (\texttt{no\_std} berbasis \texttt{esp-hal 1.2.3}, \texttt{esp-rtos 0.4.0}, \texttt{esp-radio 1.0.0-beta.1}, \texttt{embassy-net 0.9}, dan \texttt{mbedtls-rs} untuk TLS~1.2) \cite{esphal_docs}. Kode dipecah menjadi modul terpisah: \path{akuisisi.rs}, \path{inferensi.rs} (murni komputasi tanpa jaringan), \path{model.rs} (hasil bangkitan \path{tools/ekspor_bobot.py}), \path{vektor_acuan.rs}, \path{telemetri.rs}, \path{ota.rs} (10 keadaan), dan \path{jaringan.rs}.
+\subsection{Alasan Jalur A, Arsitektur Firmware Rust, Kuantisasi \texttt{i16}, dan Partisi}
+Implementasi papan target ESP32-S3 menggunakan \textbf{Embedded Rust Jalur A} (\texttt{no\_std} berbasis \texttt{esp-hal 1.2.3}, \texttt{esp-rtos 0.4.0}, \texttt{esp-radio 1.0.0-beta.1}, \texttt{embassy-net 0.9}, dan \texttt{mbedtls-rs} untuk TLS~1.2) \cite{esphal_docs}. \textbf{Alasan pemilihan Jalur A:} eksekusi \textit{bare-metal} tanpa lapisan FreeRTOS menghasilkan waktu inferensi deterministik sub-milidetik dengan jejak biner ringkas ($\approx 947$~KiB) serta kendali penuh atas alokasi heap (128~KiB) untuk sesi TLS~1.2. Kode dipecah menjadi modul terpisah: \path{akuisisi.rs}, \path{inferensi.rs} (murni komputasi tanpa jaringan), \path{model.rs} (hasil bangkitan \path{tools/ekspor_bobot.py}, SHA-256 \texttt{e88bdb0d7ec2bc0b...}), \path{vektor_acuan.rs}, \path{telemetri.rs}, \path{ota.rs} (10 keadaan), dan \path{jaringan.rs}.
 
-Anggaran sumber daya dan ambang kesetaraan ditetapkan sebelum pelatihan selesai: bobot $\le 32.768$~byte, penyangga kerja $\le 8.192$~byte, waktu inferensi p95 $\le 10{,}0$~ms, serta selisih maksimum papan vs Python \texttt{f32} $\le 0{,}10$~ppm (Etilena) dan $\le 1{,}50$~ppm (Metana). Pada Gerbang Mutu G3, kuantisasi awal \texttt{int8} ditolak karena selisih maksimum mencapai \qDelapanEthMaks{}~ppm (Etilena, $> 0{,}10$~ppm) dan \qDelapanChMaks{}~ppm (Metana, $> 1{,}50$~ppm). Tanpa menurunkan ambang, kuantisasi diulang menggunakan \textbf{\texttt{i16} \textit{fixed-point} simetris per baris} dengan total ukuran bobot+skaler \ukuranBobotByte{}~byte dan penyangga kerja \penyanggaKerjaByte{}~byte.
+Merujuk kapasitas \textbf{SRAM internal 512~KB} pada \textit{ESP32-S3 Series Datasheet} v2.2 \cite{esp32s3_datasheet}, anggaran rancangan inferensi ditetapkan sebesar maksimum \textbf{32.768~byte (32~KiB)} untuk bobot dan \textbf{8.192~byte (8~KiB)} untuk penyangga kerja ($< 8\%$ total SRAM internal) agar sisa SRAM mencukupi untuk stack Wi-Fi, TCP/IP, dan buffer TLS~1.2, dengan batas waktu inferensi p95 $\le 10{,}0$~ms serta selisih maksimum papan vs Python \texttt{f32} $\le 0{,}10$~ppm (Etilena) dan $\le 1{,}50$~ppm (Metana). Pada Gerbang Mutu G3, kuantisasi awal \texttt{int8} ditolak karena selisih maksimum mencapai \qDelapanEthMaks{}~ppm (Etilena, $> 0{,}10$~ppm) dan \qDelapanChMaks{}~ppm (Metana, $> 1{,}50$~ppm). Tanpa menurunkan ambang, kuantisasi diulang menggunakan \textbf{\texttt{i16} \textit{fixed-point} simetris per baris} dengan total ukuran bobot+skaler \ukuranBobotByte{}~byte dan penyangga kerja \penyanggaKerjaByte{}~byte.
 
 Tata letak partisi pada \path{firmware/partisi.csv} menyediakan dua slot aplikasi simetris (\texttt{ota\_0} dan \texttt{ota\_1}, masing-masing 1{,}81~MiB dalam konfigurasi Flash 4~MB agar kompatibel dengan \textit{bootloader} bawaan papan) sehingga pembaruan OTA hanya menulis ke slot pasif tanpa menimpa slot aktif (Tabel~\ref{tbl:partisi}).
 
@@ -104,7 +105,7 @@ Tata letak partisi pada \path{firmware/partisi.csv} menyediakan dua slot aplikas
 \end{table}
 
 \subsection{Kontrak Telemetri MQTT v1.0 dan Mesin Keadaan OTA}
-Komunikasi Kelas 5A--5C dibekukan pada pola topik \texttt{iot5/\{tenant\}/\{device\_id\}/\{kategori\}/\{subtopik\}} (\path{kontrak/kontrak_mqtt_v1.0.md}, \texttt{tenant=kel15}, \texttt{device\_id=esp32-enose-01}) dengan sembilan subtopik baku (Tabel~\ref{tbl:mqtt}). Setiap muatan menyertakan sembilan medan wajib termasuk \texttt{msg\_id} monoton untuk deduplikasi QoS~1 dan penanda \texttt{synthetic}. Untuk kompatibilitas validasi skema JSON Platform Kelas 5C (\path{muatan_v1.0.json}), muatan \texttt{telemetry/inference} menyertakan \texttt{label="etilena\_metana"}, \texttt{skor=[etilena\_ppm, metana\_ppm]}, serta objek \texttt{nilai} berisi \texttt{etilena\_ppm}, \texttt{metana\_ppm}, \texttt{ethylene\_ppm}, dan \texttt{methane\_ppm}.
+Komunikasi Kelas 5A--5C dibekukan pada pola topik \texttt{iot5/\{tenant\}/\{device\_id\}/\{kategori\}/\{subtopik\}} (\path{kontrak/kontrak_mqtt_v1.0.md}, \texttt{tenant=kel15}, \texttt{device\_id=esp32-enose-01}) dengan sembilan subtopik baku (Tabel~\ref{tbl:mqtt}). Setiap muatan menyertakan sembilan medan wajib termasuk \texttt{msg\_id} monoton untuk deduplikasi QoS~1 dan penanda \texttt{synthetic}. Untuk kompatibilitas validasi skema JSON Platform Kelas 5C (\path{muatan_v1.0.json}), muatan \texttt{telemetry/inference} menyertakan \texttt{label="etilena\_metana"}, \texttt{skor=[etilena\_ppm, metana\_ppm]}, serta objek \texttt{nilai} berisi kunci kembar \texttt{etilena\_ppm}/\texttt{metana\_ppm} dan \texttt{ethylene\_ppm}/\texttt{methane\_ppm} (dicatat sebagai usulan revisi kontrak v1.1 agar penamaan kunci seragam).
 
 \begin{table}[htbp]
 \centering
@@ -136,7 +137,7 @@ Sesuai Bagian~8 panduan, firmware menjalankan mode \texttt{replay} (\texttt{"mod
 \section{Hasil}
 
 \subsection{Kinerja Model Python (Nested CV dan Uji Akhir Beku)}
-Pada lingkar luar validasi silang bersarang (Tabel~\ref{tbl:perlipatan} dan Gambar~\ref{gbr:skorlipatan}), MLP 80--24--2 mengungguli garis dasar Ridge pada seluruh 5 lipatan tanpa sebaran NRMSE yang tumpang tindih: NRMSE gabungan MLP \cvMlpNrmse{} $\pm$ \cvMlpNrmseSd{} (MAE Etilena \cvMlpEthMae{} $\pm$ \cvMlpEthMaeSd{}~ppm; MAE Metana \cvMlpChMae{} $\pm$ \cvMlpChMaeSd{}~ppm) dibandingkan Ridge \cvRidgeNrmse{} $\pm$ \cvRidgeNrmseSd{} (MAE Etilena \cvRidgeEthMae{} $\pm$ \cvRidgeEthMaeSd{}~ppm; MAE Metana \cvRidgeChMae{} $\pm$ \cvRidgeChMaeSd{}~ppm). Keunggulan nonlinier MLP selaras dengan karakteristik respons pangkat sensor MOX terhadap konsentrasi gas, sehingga MLP dipilih sebagai model utama tanpa mengintip blok uji beku.
+Pada lingkar luar validasi silang bersarang (Tabel~\ref{tbl:perlipatan}, Tabel~\ref{tbl:lipatanlengkap} pada Lampiran, dan Gambar~\ref{gbr:skorlipatan}), MLP 80--24--2 mengungguli garis dasar Ridge secara berpasangan pada setiap lipatan ke-1 s.d. ke-5: selisih NRMSE berpasangan (MLP $-$ Ridge) selalu negatif ($-0{,}2929$; $-0{,}0239$; $-0{,}0178$; $-0{,}0205$; $-0{,}0135$). Rerata NRMSE gabungan MLP \cvMlpNrmse{} $\pm$ \cvMlpNrmseSd{} (MAE Etilena \cvMlpEthMae{} $\pm$ \cvMlpEthMaeSd{}~ppm; MAE Metana \cvMlpChMae{} $\pm$ \cvMlpChMaeSd{}~ppm) lebih rendah dan jauh lebih stabil daripada Ridge \cvRidgeNrmse{} $\pm$ \cvRidgeNrmseSd{} (MAE Etilena \cvRidgeEthMae{} $\pm$ \cvRidgeEthMaeSd{}~ppm; MAE Metana \cvRidgeChMae{} $\pm$ \cvRidgeChMaeSd{}~ppm), meskipun pita $\mu \pm \sigma$ Ridge masih mencakup nilai MLP akibat lonjakan galat Ridge pada lipatan ke-1 ($0{,}4467$). Keunggulan nonlinier MLP diduga berkaitan dengan karakteristik respons nonlinier sensor MOX terhadap konsentrasi gas, sehingga MLP dipilih sebagai model utama tanpa mengintip blok uji beku.
 
 \begin{figure}[htbp]
 \centering
@@ -147,7 +148,7 @@ Pada lingkar luar validasi silang bersarang (Tabel~\ref{tbl:perlipatan} dan Gamb
 
 \input{tabel_per_lipatan}
 
-Pada blok uji beku (\dTigaJendelaUji{} jendela, Tabel~\ref{tbl:ujipergas}), MLP 80--24--2 mencapai MAE Etilena \ujiMlpEthMae{}~ppm (RMSE \ujiMlpEthRmse{}~ppm, bias \ujiMlpEthBias{}~ppm, $R^2$ \ujiMlpEthRdua{}) dan MAE Metana \ujiMlpChMae{}~ppm (RMSE \ujiMlpChRmse{}~ppm, bias \ujiMlpChBias{}~ppm, $R^2$ \ujiMlpChRdua{}), mengungguli garis dasar Ridge (MAE Etilena \ujiRidgeEthMae{}~ppm, Metana \ujiRidgeChMae{}~ppm). Diagram sebar prediksi terhadap acuan dan histogram sebaran residu disajikan pada Gambar~\ref{gbr:sebar} dan Gambar~\ref{gbr:residu}. Galat terbesar terjadi pada transisi perubahan konsentrasi mendadak akibat kelambanan respons termokimia sensor MOX \cite{fonollosa2015reservoir}.
+Pada blok uji beku (\dTigaJendelaUji{} jendela, Tabel~\ref{tbl:ujipergas}), MLP 80--24--2 mencapai MAE Etilena \ujiMlpEthMae{}~ppm (RMSE \ujiMlpEthRmse{}~ppm, bias \ujiMlpEthBias{}~ppm, $R^2$ \ujiMlpEthRdua{}) dan MAE Metana \ujiMlpChMae{}~ppm (RMSE \ujiMlpChRmse{}~ppm, bias \ujiMlpChBias{}~ppm, $R^2$ \ujiMlpChRdua{}), mengungguli garis dasar Ridge (MAE Etilena \ujiRidgeEthMae{}~ppm, Metana \ujiRidgeChMae{}~ppm). Diagram sebar prediksi terhadap acuan dan histogram sebaran residu disajikan pada Gambar~\ref{gbr:sebar} dan Gambar~\ref{gbr:residu}. Galat terbesar diduga terjadi pada transisi perubahan konsentrasi mendadak akibat kelambanan respons termokimia sensor MOX \cite{fonollosa2015reservoir}.
 
 \input{tabel_uji_per_gas}
 
@@ -166,7 +167,9 @@ Pada blok uji beku (\dTigaJendelaUji{} jendela, Tabel~\ref{tbl:ujipergas}), MLP 
 \end{figure}
 
 \subsection{Dampak Kuantisasi (\texttt{f32} vs Simulasi \texttt{i16} vs Papan) dan Waktu Inferensi}
-Tabel~\ref{tbl:kuantisasi} merangkum dampak kuantisasi serta hasil pengujian nyata pada papan ESP32-S3 (240~MHz, \textit{cache} panas, 100 vektor acuan mencakup 40 kasus batas nol/maksimum/campuran/transien, 1.000 pengulangan waktu inferensi). Distribusi kumulatif waktu inferensi disajikan pada Gambar~\ref{gbr:waktucdf} dan transisi uji lokal OTA pada Gambar~\ref{gbr:otatimeline}.
+Tabel~\ref{tbl:kuantisasi} membandingkan secara setara: pada blok uji penuh ($n=823$), Python \texttt{f32} dan simulasi \texttt{i16} menghasilkan MAE identik (\ujiMlpEthMae{} / \ujiMlpChMae{}~ppm); sedangkan pada 100 vektor acuan yang diperkaya 40 kasus batas ekstrem (\path{hasil/uji_acuan_papan.csv}), MAE Python \texttt{f32} (\textbf{3{,}01 / 26{,}92~ppm}) dan Papan \texttt{i16} (\textbf{\papanEthMaeSeratus{} / \papanChMaeSeratus{}~ppm}) juga identik hingga dua desimal dengan selisih maksimum hanya \papanEthSelMaks{}~ppm (Etilena) dan \papanChSelMaks{}~ppm (Metana).
+
+\textbf{Penjelasan selisih latensi 179~$\mu$s vs 256~$\mu$s:} pengukuran \textit{benchmark} M4 (\latensiMedianUs{}~$\mu$s median, \latensiPsembilanlimaUs{}~$\mu$s p95, \latensiMaksUs{}~$\mu$s maks, Gambar~\ref{gbr:waktucdf}) dilakukan dalam keadaan \textit{cache} panas (1.000 pengulangan beruntun tanpa aktivitas jaringan); sedangkan angka rata-rata 256{,}27~$\mu$s (253--360~$\mu$s) di dasbor 5C diukur setiap 5 detik saat tumpukan Wi-Fi/Embassy/MQTT aktif sehingga terjadi \textit{cache miss} instruksi dan interupsi radio. Transisi uji lokal OTA disajikan pada Gambar~\ref{gbr:otatimeline}.
 
 \begin{table}[htbp]
 \centering
@@ -178,7 +181,8 @@ Tabel~\ref{tbl:kuantisasi} merangkum dampak kuantisasi serta hasil pengujian nya
 \toprule
 \textbf{Besaran} & \textbf{Python f32} & \textbf{Simulasi i16} & \textbf{Papan i16} & \textbf{Sumber} \\
 \midrule
-MAE Etilena / Metana (ppm) & \ujiMlpEthMae{} / \ujiMlpChMae{} & \simEnambelasEthMae{} / \simEnambelasChMae{} & \papanEthMaeSeratus{} / \papanChMaeSeratus{}$^{*}$ & \path{kuantisasi_simulasi.json} \\
+MAE Uji Penuh $n=823$ (Eth / CH$_4$, ppm) & \ujiMlpEthMae{} / \ujiMlpChMae{} & \simEnambelasEthMae{} / \simEnambelasChMae{} & --- & \path{kuantisasi_simulasi.json} \\
+MAE 100 Vektor Acuan (Eth / CH$_4$, ppm) & 3{,}01 / 26{,}92 & --- & \papanEthMaeSeratus{} / \papanChMaeSeratus{} & \path{uji_acuan_papan.csv} \\
 Ukuran bobot+skaler (B) & --- & \ukuranBobotByte{} & \ukuranBobotByte{} ($\le 32.768$) & \path{ekspor_bobot.py} \\
 Penyangga kerja (B) & --- & \penyanggaKerjaByte{} & \penyanggaKerjaByte{} ($\le 8.192$) & \path{ekspor_bobot.py} \\
 Waktu inferensi p95 (ms, 240~MHz) & --- & --- & \latensiPsembilanlimaMs{} (\latensiPsembilanlimaUs{}~$\mu$s) & \path{ringkasan_m4.json} \\
@@ -186,27 +190,25 @@ Selisih maks. Etilena (ppm) & --- & \qEnambelasEthMaks{} & \papanEthSelMaks{} ($
 Selisih maks. Metana (ppm) & --- & \qEnambelasChMaks{} & \papanChSelMaks{} ($\le 1{,}50$) & \path{uji_acuan_papan.csv} \\
 \bottomrule
 \end{tabular}
-
-\vspace{2pt}
-\parbox{0.96\textwidth}{\footnotesize $^{*}$MAE papan dihitung atas 100 vektor acuan yang diperkaya 40 kasus batas ekstrem (\path{hasil/vektor_acuan.csv}).}
 \end{table}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.76\textwidth]{gbr/waktu_inferensi_cdf.pdf}
-\caption[Distribusi kumulatif waktu inferensi ESP32-S3]{CDF empiris waktu inferensi MLP 80--24--2 di ESP32-S3 ($n=1000$, 240~MHz, \textit{cache} panas; median \latensiMedianUs{}~$\mu$s, p95 \latensiPsembilanlimaUs{}~$\mu$s, maks \latensiMaksUs{}~$\mu$s). Sumbu $x$ dipotong pada rentang 170--220~$\mu$s untuk keterbacaan. Sumber data: \texttt{dat/waktu\_inferensi\_cdf.dat}; skrip: \texttt{gnuplot/waktu\_inferensi\_cdf.gp}.}
+\caption[Distribusi kumulatif waktu inferensi ESP32-S3]{CDF empiris waktu inferensi MLP 80--24--2 di ESP32-S3 ($n=1000$, 240~MHz, \textit{cache} panas; median \latensiMedianUs{}~$\mu$s, p95 \latensiPsembilanlimaUs{}~$\mu$s, maks \latensiMaksUs{}~$\mu$s). Sumber data: \texttt{dat/waktu\_inferensi\_cdf.dat}; skrip: \texttt{gnuplot/waktu\_inferensi\_cdf.gp}.}
 \label{gbr:waktucdf}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.76\textwidth]{gbr/ota_timeline.pdf}
-\caption[Diagram urutan transisi keadaan uji OTA]{Urutan transisi keadaan uji lokal klien OTA (T-OTA-01 s.d. T-OTA-07) di ESP32-S3. Sumber data: \texttt{dat/ota\_timeline.dat}; skrip: \texttt{gnuplot/ota\_timeline.gp}.}
+\caption[Diagram urutan transisi keadaan uji OTA]{Urutan transisi keadaan uji lokal klien OTA (T-OTA-01 s.d. T-OTA-07) di ESP32-S3 (biru: unduh, ungu: verifikasi/siap boot, coklat: uji mandiri, hijau: terkonfirmasi, merah/jingga: gagal/rollback). Sumber data: \texttt{dat/ota\_timeline.dat}; skrip: \texttt{gnuplot/ota\_timeline.gp}.}
 \label{gbr:otatimeline}
 \end{figure}
 
+\FloatBarrier
 \section{Pengujian dan Bukti}
-Status lengkap matriks pengujian Kelas 5A dan integrasi lintas kelas 5A--5C (Lampiran~C) dirangkum pada Tabel~\ref{tbl:matriks}.
+Status lengkap matriks pengujian Kelas 5A dan integrasi lintas kelas 5A--5C (Lampiran~C) dirangkum pada Tabel~\ref{tbl:matriks}. Biner firmware \path{iot5-edge} memiliki hash SHA-256 \texttt{0d4a13567da4af75...} (\path{hasil/firmware_m5_m6.sha256}), berkas bobot \path{firmware/src/model.rs} \texttt{e88bdb0d7ec2bc0b...}, dan model Python \path{hasil/model_P3.json} \texttt{9fa74eaf614f9f6f...}.
 
 \begin{longtable}{@{}p{2.4cm}p{5.5cm}p{5.5cm}c@{}}
 \caption{Matriks pengujian lengkap Kelas 5A (Tabel C.1 \& C.3 Lampiran C) dan keterlacakan berkas bukti.}
@@ -226,30 +228,32 @@ Status lengkap matriks pengujian Kelas 5A dan integrasi lintas kelas 5A--5C (Lam
 \texttt{T-MOD-01..03} & Garis dasar Ridge, metrik per lipatan, bobot \& penyangga di bawah anggaran & \path{hasil/skor_per_lipatan.csv}, \path{hasil/residu_uji.csv}, \path{hasil/kuantisasi_simulasi.json} & \textbf{LULUS} \\
 \texttt{T-INF-01..03} & 100 vektor acuan (40 ekstrem), selisih papan vs Python, 1.000$\times$ waktu inferensi & \path{hasil/vektor_acuan.csv}, \path{hasil/uji_acuan_papan.csv}, \path{hasil/waktu_inferensi.csv} & \textbf{LULUS} \\
 \texttt{T-RPL-01} & Mode \texttt{replay} penuh atas \replayJumlahBaris{} baris cuplikan (muatan maks \replayPayloadMaksB{}~B) & \path{hasil/replay_hasil.csv}, dasbor D3 5C (\texttt{mode=replay}) & \textbf{LULUS} \\
-\texttt{T-OTA-01..07} & 10-\textit{state} klien OTA lokal, penulisan SPI Flash \texttt{ota\_1}, SHA-256, kedua skenario \textit{rollback} (04--05) & \path{hasil/ota_status_T-OTA-01.log} s.d. \path{T-OTA-07.log}, \path{hasil/ringkasan_m5_m6.json} & \textbf{LULUS (LOKAL)} \\
-\texttt{T-MQTT-01..06} & Validasi skema 5C, pembatas laju, LWT \texttt{will}, penanda \texttt{ts\_sync:false}, sesi $\ge 30$ mnt & \path{hasil/ringkasan_m5_m6.json}, \path{hasil/bukti_integrasi_i1_i2_i6.json}, \path{firmware/src/jaringan.rs} & \textbf{LULUS} \\
+\texttt{T-OTA-01..04, 06..07} & Mesin keadaan OTA lokal, penulisan SPI Flash \texttt{ota\_1}, SHA-256, rollback \texttt{T-OTA-04} & \path{hasil/ota_status_T-OTA-01.log} s.d. \path{T-OTA-07.log}, \path{hasil/ringkasan_m5_m6.json} & \textbf{LULUS (LOKAL)} \\
+\texttt{T-OTA-05} & Rollback gagal boot (\textit{watchdog}) nyata lintas partisi & \path{hasil/ota_status_T-OTA-05.log} (simulasi di papan; belum \textit{reboot watchdog} nyata) & \textbf{BELUM} \\
+\texttt{T-MQTT-01..06} & Validasi skema 5C, pembatas laju, LWT \texttt{will}, \texttt{ts\_sync:false}, sesi TLS~1.2 HiveMQ Cloud & \path{hasil/ringkasan_m5_m6.json}, \path{hasil/bukti_integrasi_i1_i2_i6.json}, \path{firmware/src/jaringan.rs} & \textbf{LULUS} \\
 \texttt{T-LIV-01} & Mode \texttt{live} membaca sensor gas fisik \& ADC eksternal & --- (tidak memakai sensor gas/ADC eksternal) & \textbf{BELUM} \\
 \texttt{I1} & Pemeriksaan silang kontrak v1.0 \& validasi muatan JSON di ingestion 5C & \path{hasil/bukti_integrasi_i1_i2_i6.json}, \path{kontrak/berita_acara_integrasi_I1_I6.md} (0 surat mati) & \textbf{LULUS} \\
-\texttt{I2} & Telemetri kontinu papan fisik $\ge 30$ menit ke broker \& dasbor 5C & \path{hasil/bukti_integrasi_i1_i2_i6.json}, \path{iot5_5c.db} (31{,}85 mnt; 371 inferensi; 435 diterima; 0\% ditolak; rata-rata 256{,}27~$\mu$s) & \textbf{LULUS} \\
-\texttt{I3}--\texttt{I4} & Kampanye OTA berhasil \& gagal/\textit{rollback} via server cloud 5C & \path{kontrak/berita_acara_integrasi_I1_I6.md} & \textbf{BELUM} \\
-\texttt{I5} & Laporan PDF otomatis 5C atas periode I2 & \path{kontrak/berita_acara_integrasi_I1_I6.md} & \textbf{BELUM} \\
-\texttt{I6} & Ketahanan putus hotspot \texttt{Ujicoba}, LWT \texttt{will}, dan pemulihan otomatis & \path{hasil/bukti_integrasi_i1_i2_i6.json}, Lampiran Gambar~\ref{gbr:dasbori6} (LWT \texttt{will} tercatat; pulih 3{,}1~s) & \textbf{LULUS} \\
+\texttt{I2} & Telemetri kontinu papan fisik $\ge 30$ menit (\path{broker.hivemq.com:1883}) & \path{hasil/bukti_integrasi_i1_i2_i6.json}, \path{iot5_5c.db} (31{,}85 mnt; 371 inferensi; 435 diterima; 0\% ditolak) & \textbf{LULUS} \\
+\texttt{I3}--\texttt{I5} & Kampanye OTA via cloud 5C (\texttt{I3}--\texttt{I4}) \& PDF otomatis 5C (\texttt{I5}) & \path{kontrak/berita_acara_integrasi_I1_I6.md} & \textbf{BELUM} \\
+\texttt{I6} & Ketahanan putus hotspot (LWT \texttt{will}, pulih 3{,}1~s); broker mati \& papan mati paksa belum & \path{hasil/bukti_integrasi_i1_i2_i6.json}, Gambar~\ref{gbr:dasbori6} & \textbf{SEBAGIAN} \\
 \end{longtable}
 
 \section{Keterbatasan dan Butir Belum Selesai}
 \begin{enumerate}[leftmargin=*]
-  \item \textbf{Mode \texttt{live} tidak dijalankan} karena penugasan tidak menggunakan larik sensor gas dan ADC eksternal. Seluruh angka kinerja pada mode \texttt{replay} hanya membuktikan kesetaraan inferensi model Python di ESP32-S3, bukan akurasi pengukuran gas nyata di ruangan.
-  \item \textbf{Cakupan kampanye D3:} model dilatih dan diuji pada kampanye \path{ethylene_methane.txt} dan tidak mengklaim generalisasi langsung ke kampanye \path{ethylene_CO.txt} yang memiliki gas pendamping berbeda (CO).
-  \item \textbf{Kampanye OTA melalui server cloud 5C (\texttt{I3}--\texttt{I4}) dan laporan otomatis 5C (\texttt{I5})} belum dijalankan secara ujung ke ujung (uji mesin keadaan OTA lokal \texttt{T-OTA-01..07} di papan telah lulus).
-  \item \textbf{[PERLU VERIFIKASI]:} kampanye OTA ujung ke ujung (\texttt{I3}--\texttt{I4}, termasuk \textit{reboot} \textit{watchdog} melalui server OTA cloud 5C) dan laporan PDF otomatis 5C (\texttt{I5}).
+  \item \textbf{Mode \texttt{live} (\texttt{T-LIV-01}) tidak dijalankan} karena penugasan tidak menggunakan larik sensor gas dan ADC eksternal. Seluruh angka mode \texttt{replay} hanya membuktikan kesetaraan inferensi di ESP32-S3, bukan akurasi pengukuran gas nyata.
+  \item \textbf{Cakupan kampanye D3:} model dilatih dan diuji pada \path{ethylene_methane.txt} dan tidak mengklaim generalisasi langsung ke \path{ethylene_CO.txt}.
+  \item \textbf{Uji OTA via cloud 5C (\texttt{I3}--\texttt{I4}), \textit{reboot watchdog} fisik (\texttt{T-OTA-05}), laporan otomatis 5C (\texttt{I5}), serta dua skenario gangguan \texttt{I6}} (broker dimatikan dan papan dimatikan paksa) belum dijalankan pada sesi integrasi.
+  \item \textbf{[PERLU VERIFIKASI]:} (a) rekonsiliasi pasti jumlah pesan terbit sisi 5A vs 435 pesan tersimpan sisi 5C pada sesi I2 (karena log serial kontinu 30 menit tidak ditangkap ke berkas); (b) uji I2 kontinu di broker HiveMQ Cloud 8883 ber-TLS 1.2 (sesi I2 31{,}85 menit memakai \path{broker.hivemq.com:1883} non-TLS bersama platform 5C, sedangkan HiveMQ Cloud 8883 telah diuji terhubung dan menerbitkan telemetri); serta (c) uji kampanye OTA fisik lintas partisi (\texttt{I3}--\texttt{I4}, \texttt{T-OTA-05}) dan \texttt{I5}.
 \end{enumerate}
 
+\FloatBarrier
+\clearpage
 \section{Pernyataan Integritas}
 Kami anggota Kelompok 15 Kelas 5A menyatakan:
 \begin{enumerate}[leftmargin=*]
   \item Pembagian kerja yang sebenarnya tercantum pada \texttt{README.md}: Zakhwal Bintang (2042241006) berfokus pada penyiapan \& inspeksi data UCI D3, pembekuan manifes, pelatihan \& validasi silang bersarang, kuantisasi \texttt{i16}, serta dokumentasi \LaTeX{} dan \texttt{gnuplot}; M Guntur R (2042241009) berfokus pada kontrak MQTT/OTA v1.0, firmware Embedded Rust Jalur A, Wi-Fi/TLS/MQTT, partisi SPI Flash A/B, serta pengujian perangkat ESP32-S3 dan integrasi dasbor 5C.
   \item Seluruh angka kinerja pada laporan ini berasal dari pengujian yang tercatat pada direktori \texttt{hasil/} dan dibangkitkan melalui \texttt{dok/nilai.tex}.
-  \item Daftar pekerjaan yang belum selesai (kampanye OTA via cloud 5C \texttt{I3}--\texttt{I5} dan mode \texttt{live}) telah dicantumkan jujur pada Bagian~5 dan Tabel~\ref{tbl:matriks}.
+  \item Daftar pekerjaan yang belum selesai (\texttt{T-LIV-01}, \texttt{T-OTA-05} fisik, \texttt{I3}--\texttt{I5}, dan sebagian \texttt{I6}) telah dicantumkan jujur pada Bagian~5 dan Tabel~\ref{tbl:matriks}.
   \item Pernyataan bertanda \textbf{[PERLU VERIFIKASI]} beserta alasannya tercantum pada Bagian~5.
   \item Arsip dan riwayat \textit{commit} repositori ini tidak memuat kredensial, token, maupun kunci privat.
 \end{enumerate}
@@ -263,49 +267,12 @@ NRP 2042241006 & NRP 2042241009 \\
 \end{tabularx}
 
 \section{Panduan Menjalankan Sistem dari Awal}
-Bagian ini merangkum urutan lengkap menjalankan sistem dari awal untuk reproduktibilitas (M1--M8):
-
+Urutan lengkap reproduksi sistem dari awal (M1--M8):
 \begin{enumerate}[leftmargin=*]
-  \item \textbf{Penyiapan Data, Pelatihan Model Python, \& Ekspor Bobot TinyML (M1--M4):}
-  Jalankan dari direktori utama repositori (\texttt{IOT\_5A\_Kelompok 15\_P3}):
-  \begin{itemize}[leftmargin=*]
-    \item \texttt{python tools/unduh\_data.py} \quad (unduh \& verifikasi SHA-256 dataset UCI)
-    \item \texttt{python tools/buat\_kartu\_data.py} \quad (bangkitkan kartu data \path{data/kartu_data_D3.md})
-    \item \texttt{python tools/bekukan\_manifes.py} \quad (bekukan blok uji di \path{hasil/manifes_uji.json})
-    \item \texttt{python tools/uji\_praproses.py} \quad (uji unit penskalaan bebas kebocoran)
-    \item \texttt{python src/latih.py} \quad (pelatihan Nested CV Ridge vs MLP 80--24--2)
-    \item \texttt{python tools/ekspor\_bobot.py} \quad (kuantisasi \texttt{i16} ke \path{firmware/src/model.rs})
-    \item \texttt{python tools/buat\_vektor\_acuan.py} \quad (bangkitkan 100 vektor acuan)
-  \end{itemize}
-
-  \item \textbf{Konfigurasi Kredensial Lokal, Kompilasi Firmware Rust, \& Flash ESP32-S3 (M4--M6):}
-  \begin{itemize}[leftmargin=*]
-    \item Salin \path{.env.contoh} menjadi \path{.env}, lalu isi \texttt{WIFI\_SSID}, \texttt{WIFI\_PASSWORD}, \texttt{MQTT\_BROKER\_HOST} (\texttt{broker.hivemq.com} port \texttt{1883} atau HiveMQ Cloud port \texttt{8883}), \texttt{MQTT\_TENANT=kel15}, dan \texttt{MQTT\_DEVICE\_ID=esp32-enose-01}.
-    \item Masuk ke folder \texttt{firmware/}, lalu kompilasi dan \textit{flash} ke papan ESP32-S3:
-    \begin{itemize}[leftmargin=*]
-      \item \texttt{cd firmware}
-      \item \texttt{cargo +esp build --release}
-      \item \texttt{espflash flash --port COM16 --flash-size 4mb --partition-table partisi.csv --monitor target/xtensa-esp32s3-none-elf/release/iot5-edge}
-    \end{itemize}
-    \item Untuk memantau ulang papan yang sudah ter-\textit{flash} tanpa kompilasi ulang: \texttt{espflash monitor --port COM16}.
-  \end{itemize}
-
-  \item \textbf{Menjalankan Layanan Ingestion \& Dasbor Pemantauan Kelas 5C (M8):}
-  \begin{itemize}[leftmargin=*]
-    \item Buka dua terminal di direktori platform 5C (\texttt{IoT-5C-K6-Gas-Edge-main}), lalu jalankan:
-    \begin{itemize}[leftmargin=*]
-      \item Terminal 1 (Ingestion): \texttt{python platform/ingestion/layanan\_ingestion.py --host broker.hivemq.com --port 1883}
-      \item Terminal 2 (Dasbor): \texttt{python platform/dasbor/server\_dasbor.py --host 127.0.0.1 --port 8080}
-    \end{itemize}
-    \item Buka peramban ke \texttt{http://127.0.0.1:8080} untuk memantau status perangkat \texttt{esp32-enose-01}, deret waktu CH4/C2H4, status OTA, dan penghitung pesan D5.
-  \end{itemize}
-
-  \item \textbf{Pembangkitan Grafik \texttt{gnuplot}, Kompilasi Laporan \LaTeX{}, \& Pengemasan Arsip:}
-  \begin{itemize}[leftmargin=*]
-    \item \texttt{python tools/bangkit\_nilai\_5a.py}
-    \item Jalankan skrip \texttt{gnuplot} pada \path{dok/gnuplot/*.gp}, lalu kompilasi \path{dok/laporan.tex} (\texttt{pdflatex}/\texttt{bibtex} atau \texttt{tectonic}).
-    \item Audit \& kemas arsip akhir: \texttt{python tools/kemas\_arsip.py --milestone 8}.
-  \end{itemize}
+  \item \textbf{Pelatihan Python \& Ekspor Bobot TinyML (M1--M4):} jalankan berurutan \texttt{python tools/unduh\_data.py}, \texttt{tools/buat\_kartu\_data.py}, \texttt{tools/bekukan\_manifes.py}, \texttt{tools/uji\_praproses.py}, \texttt{src/latih.py}, \texttt{tools/ekspor\_bobot.py}, dan \texttt{tools/buat\_vektor\_acuan.py}.
+  \item \textbf{Firmware Rust \& Flash ESP32-S3 (M4--M6):} salin \path{.env.contoh} ke \path{.env} (isi Wi-Fi \& MQTT), lalu jalankan di \texttt{firmware/}: \texttt{cargo +esp build --release} dan \texttt{espflash flash --port COM16 --flash-size 4mb --partition-table partisi.csv --monitor target/xtensa-esp32s3-none-elf/release/iot5-edge}.
+  \item \textbf{Platform \& Dasbor Kelas 5C (M8):} jalankan \texttt{layanan\_ingestion.py} dan \texttt{server\_dasbor.py}, lalu pantau di \texttt{http://127.0.0.1:8080} (atau pada dasbor rekan 5C di port \texttt{3000} via HiveMQ Cloud \texttt{8883}).
+  \item \textbf{Kompilasi Laporan \& Pengemasan (Satu Perintah):} jalankan \texttt{python tools/bangkit\_nilai\_5a.py \&\& (cd dok \&\& for \%f in (gnuplot/*.gp) do gnuplot \%f \&\& pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex \&\& bibtex laporan \&\& pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex \&\& pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex) \&\& python tools/kemas\_arsip.py --milestone 8}.
 \end{enumerate}
 
 \clearpage
@@ -313,25 +280,44 @@ Bagian ini merangkum urutan lengkap menjalankan sistem dari awal untuk reprodukt
 \bibliography{referensi}
 
 \clearpage
-\section{Lampiran: Bukti Pengujian Integrasi Dasbor Kelas 5A--5C}
+\section{Lampiran: Metrik Lengkap Per Lipatan \& Bukti Dasbor 5A--5C}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Metrik lengkap per lipatan validasi silang luar (RMSE, $R^2$, dan NRMSE) dari \texttt{hasil/skor\_per\_lipatan.csv}.}
+\label{tbl:lipatanlengkap}
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+\textbf{Lip.} & \textbf{Ridge NRMSE} & \textbf{MLP NRMSE} & \textbf{Selisih} & \textbf{MLP RMSE Eth} & \textbf{MLP $R^2$ Eth} & \textbf{MLP RMSE CH$_4$} & \textbf{MLP $R^2$ CH$_4$} \\
+\midrule
+1 & 0{,}4467 & 0{,}1537 & $-0{,}2929$ & 3{,}32 & 0{,}517 & 42{,}01 & 0{,}562 \\
+2 & 0{,}1844 & 0{,}1605 & $-0{,}0239$ & 3{,}27 & 0{,}659 & 46{,}76 & 0{,}726 \\
+3 & 0{,}1804 & 0{,}1626 & $-0{,}0178$ & 3{,}34 & 0{,}582 & 46{,}89 & 0{,}691 \\
+4 & 0{,}1866 & 0{,}1661 & $-0{,}0205$ & 3{,}42 & 0{,}673 & 47{,}85 & 0{,}633 \\
+5 & 0{,}1649 & 0{,}1514 & $-0{,}0135$ & 2{,}89 & 0{,}556 & 46{,}92 & 0{,}617 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.95\textwidth]{gbr/dasbor_i2_ringkas.png}
+\includegraphics[width=0.92\textwidth]{gbr/dasbor_i2_ringkas.png}
 \caption[Bukti integrasi I2 pada panel D5 dan D1 dasbor 5C]{Uji Integrasi \texttt{I2} pada menit ke-30 (\texttt{2026-12-17 23:48 WIB}): panel D5 dasbor Kelas 5C mencatat 386 pesan diterima, 0 pesan ditolak (surat mati), dan laju penolakan 0\% untuk perangkat \texttt{esp32-enose-01}.}
 \label{gbr:dasbori2ringkas}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.95\textwidth]{gbr/dasbor_i2_d3.png}
+\includegraphics[width=0.92\textwidth]{gbr/dasbor_i2_d3.png}
 \caption[Bukti deret waktu inferensi D3 dan status OTA D4 di dasbor 5C]{Tampilan panel D4 (status OTA \texttt{IDLE/normal}) dan panel D3 (deret waktu inferensi \texttt{mode=replay}, \texttt{synthetic=false}, konsentrasi \texttt{CH4} dan \texttt{C2H4} dalam ppm, serta latensi inferensi 254--260~$\mu$s) di dasbor Kelas 5C.}
 \label{gbr:dasbori2d3}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.95\textwidth]{gbr/dasbor_i6_lwt.png}
+\includegraphics[width=0.92\textwidth]{gbr/dasbor_i6_lwt.png}
 \caption[Bukti uji ketahanan I6 dan LWT will di dasbor 5C]{Uji Integrasi \texttt{I6}: setelah hotspot diputus pada \texttt{23:51:53 WIB}, panel D1 dasbor Kelas 5C mencatat status \texttt{esp32-enose-01} menjadi \texttt{luring (hilang kontak / will)} dengan total 436 pesan diterima dan 0 pesan ditolak; perangkat pulih otomatis 3{,}1 detik setelah hotspot dinyalakan kembali.}
 \label{gbr:dasbori6}
 \end{figure}
