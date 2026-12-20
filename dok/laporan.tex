@@ -262,6 +262,52 @@ Surabaya, Desember 2026 & \\[1.2cm]
 NRP 2042241006 & NRP 2042241009 \\
 \end{tabularx}
 
+\section{Panduan Menjalankan Sistem dari Awal}
+Bagian ini merangkum urutan lengkap menjalankan sistem dari awal untuk reproduktibilitas (M1--M8):
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Penyiapan Data, Pelatihan Model Python, \& Ekspor Bobot TinyML (M1--M4):}
+  Jalankan dari direktori utama repositori (\texttt{IOT\_5A\_Kelompok 15\_P3}):
+  \begin{itemize}[leftmargin=*]
+    \item \texttt{python tools/unduh\_data.py} \quad (unduh \& verifikasi SHA-256 dataset UCI)
+    \item \texttt{python tools/buat\_kartu\_data.py} \quad (bangkitkan kartu data \path{data/kartu_data_D3.md})
+    \item \texttt{python tools/bekukan\_manifes.py} \quad (bekukan blok uji di \path{hasil/manifes_uji.json})
+    \item \texttt{python tools/uji\_praproses.py} \quad (uji unit penskalaan bebas kebocoran)
+    \item \texttt{python src/latih.py} \quad (pelatihan Nested CV Ridge vs MLP 80--24--2)
+    \item \texttt{python tools/ekspor\_bobot.py} \quad (kuantisasi \texttt{i16} ke \path{firmware/src/model.rs})
+    \item \texttt{python tools/buat\_vektor\_acuan.py} \quad (bangkitkan 100 vektor acuan)
+  \end{itemize}
+
+  \item \textbf{Konfigurasi Kredensial Lokal, Kompilasi Firmware Rust, \& Flash ESP32-S3 (M4--M6):}
+  \begin{itemize}[leftmargin=*]
+    \item Salin \path{.env.contoh} menjadi \path{.env}, lalu isi \texttt{WIFI\_SSID}, \texttt{WIFI\_PASSWORD}, \texttt{MQTT\_BROKER\_HOST} (\texttt{broker.hivemq.com} port \texttt{1883} atau HiveMQ Cloud port \texttt{8883}), \texttt{MQTT\_TENANT=kel15}, dan \texttt{MQTT\_DEVICE\_ID=esp32-enose-01}.
+    \item Masuk ke folder \texttt{firmware/}, lalu kompilasi dan \textit{flash} ke papan ESP32-S3:
+    \begin{itemize}[leftmargin=*]
+      \item \texttt{cd firmware}
+      \item \texttt{cargo +esp build --release}
+      \item \texttt{espflash flash --port COM16 --flash-size 4mb --partition-table partisi.csv --monitor target/xtensa-esp32s3-none-elf/release/iot5-edge}
+    \end{itemize}
+    \item Untuk memantau ulang papan yang sudah ter-\textit{flash} tanpa kompilasi ulang: \texttt{espflash monitor --port COM16}.
+  \end{itemize}
+
+  \item \textbf{Menjalankan Layanan Ingestion \& Dasbor Pemantauan Kelas 5C (M8):}
+  \begin{itemize}[leftmargin=*]
+    \item Buka dua terminal di direktori platform 5C (\texttt{IoT-5C-K6-Gas-Edge-main}), lalu jalankan:
+    \begin{itemize}[leftmargin=*]
+      \item Terminal 1 (Ingestion): \texttt{python platform/ingestion/layanan\_ingestion.py --host broker.hivemq.com --port 1883}
+      \item Terminal 2 (Dasbor): \texttt{python platform/dasbor/server\_dasbor.py --host 127.0.0.1 --port 8080}
+    \end{itemize}
+    \item Buka peramban ke \texttt{http://127.0.0.1:8080} untuk memantau status perangkat \texttt{esp32-enose-01}, deret waktu CH4/C2H4, status OTA, dan penghitung pesan D5.
+  \end{itemize}
+
+  \item \textbf{Pembangkitan Grafik \texttt{gnuplot}, Kompilasi Laporan \LaTeX{}, \& Pengemasan Arsip:}
+  \begin{itemize}[leftmargin=*]
+    \item \texttt{python tools/bangkit\_nilai\_5a.py}
+    \item Jalankan skrip \texttt{gnuplot} pada \path{dok/gnuplot/*.gp}, lalu kompilasi \path{dok/laporan.tex} (\texttt{pdflatex}/\texttt{bibtex} atau \texttt{tectonic}).
+    \item Audit \& kemas arsip akhir: \texttt{python tools/kemas\_arsip.py --milestone 8}.
+  \end{itemize}
+\end{enumerate}
+
 \clearpage
 \bibliographystyle{IEEEtran}
 \bibliography{referensi}
