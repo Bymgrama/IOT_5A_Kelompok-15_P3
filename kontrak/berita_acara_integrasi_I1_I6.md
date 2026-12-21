@@ -13,3 +13,15 @@
 | **I4** | Kampanye OTA gagal & rollback lewat server OTA 5C | — | Belum dijalankan via cloud (uji lokal `T-OTA-04` lulus) | **BELUM** |
 | **I5** | Laporan PDF otomatis 5C atas periode I2 | — | Belum dijalankan | **BELUM** |
 | **I6** | Uji ketahanan lengkap (3 gangguan: jaringan diputus, papan dimatikan paksa/LWT, layanan ingestion dimatikan) | `hasil/bukti_integrasi_i1_i2_i6.json` | (1) Putus Wi-Fi: pulih `3,1` detik; (2) Cabut paksa USB: LWT `will` tercatat dalam `~70` detik (`1,5x keepalive` + TCP), pulih `~10` detik setelah colok ulang; (3) Matikan ingestion `20` detik: pulih otomatis (`49` -> `53` baris), `10` pesan selama jeda (`seq 80..89`) hilang tercatat (`clean_session=True`) | **LULUS** |
+
+---
+
+## Lembar Persetujuan dan Tanda Tangan Perwakilan
+
+Surabaya, 17 Desember 2026
+
+| Perwakilan Kelas 5A (Kelompok 15) | Perwakilan Kelas 5C (Kelompok 18) |
+|---|---|
+| &nbsp; | &nbsp; |
+| **Zakhwal Bintang** (`2042241006`) | **Aulia** |
+| **M Guntur R** (`2042241009`) | **Sintia** / **Rafif** |

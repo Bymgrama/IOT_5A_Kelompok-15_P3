@@ -1,9 +1,9 @@
 # Kontrak Manifes dan Protokol OTA — v1.0 (Draf Pembekuan M2)
 
 - **Versi Kontrak:** `1.0`
-- **Status:** Draf siap dibekukan pada Milestone M2 bersama pasangan Kelas 5C
+- **Status:** Dibekukan (v1.0, 2026-12-17) bersama pasangan Kelas 5C
 - **Kelas 5A:** Kelompok 15 — Zakhwal Bintang (`2042241006`) & M Guntur R (`2042241009`) (ESP32-S3, Jalur A: `esp-hal` `no_std`, Tugas P3, Mode `replay`)
-- **Kelas 5C:** [ISI NOMOR KELOMPOK PASANGAN 5C]
+- **Kelas 5C:** Kelompok 18 - aulia, sintia & rafif
 - **Rujukan:** Bagian 10 dan Lampiran B Dokumen Penugasan Kolaboratif Teknologi IoT
 
 ---
@@ -125,4 +125,5 @@ Mengacu pada hasil `espflash board-info` papan ESP32-S3 Kelompok 15 (**Flash 8 M
 
 | Versi | Tanggal | Disetujui oleh | Perubahan |
 |---|---|---|---|
-| 1.0-draf | 2026-12-11 | 5A (Kel 15: Zakhwal & Guntur) / [menunggu 5C] | Draf awal kontrak manifes & protokol OTA v1.0 untuk Kelompok 15 (Tugas P3). |
+| 1.0-draf | 2026-12-11 | 5A (Kelompok 15: Zakhwal & Guntur) | Draf awal kontrak manifes & protokol OTA v1.0 untuk Kelompok 15 (Tugas P3). |
+| 1.0 | 2026-12-17 | 5A (Kelompok 15: Zakhwal Bintang, M Guntur R) / 5C (Kelompok 18: Aulia, Sintia, Rafif) | Pembekuan kontrak OTA v1.0 bersama mitra Kelompok 18 Kelas 5C. |

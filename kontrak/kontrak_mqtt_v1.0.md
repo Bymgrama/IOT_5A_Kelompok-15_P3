@@ -1,10 +1,10 @@
 # Kontrak Topik dan Muatan MQTT — v1.0 (Draf Pembekuan M2)
 
 - **Versi Kontrak:** `1.0`
-- **Status:** Draf siap dibekukan pada Milestone M2 bersama pasangan Kelas 5C
+- **Status:** Dibekukan (v1.0, 2026-12-17) bersama pasangan Kelas 5C
 - **Kelas 5A:** Kelompok 15 — Zakhwal Bintang (`2042241006`) & M Guntur R (`2042241009`)
 - **Tugas Pemodelan:** **P3** — Dataset D3 (*Gas Sensor Array Under Dynamic Gas Mixtures*, kampanye `ethylene_methane.txt`, regresi konsentrasi simultan Etilena & Metana, Mode `replay`)
-- **Kelas 5C:** [ISI NOMOR KELOMPOK PASANGAN 5C]
+- **Kelas 5C:** Kelompok 18 - aulia, sintia & rafif
 - **Rujukan:** Lampiran A Dokumen Penugasan Kolaboratif Teknologi IoT
 
 > **Aturan Perubahan:** Setelah ditandatangani pada M2, perubahan pada nama topik, nama medan, satuan, atau tipe data wajib melalui usulan perubahan tertulis yang disetujui perwakilan kedua kelas dan dicatat pada bagian Riwayat Versi.
@@ -132,4 +132,5 @@ Medan tambahan wajib:
 
 | Versi | Tanggal | Disetujui oleh | Perubahan |
 |---|---|---|---|
-| 1.0-draf | 2026-12-11 | 5A (Kel 15: Zakhwal & Guntur) / [menunggu 5C] | Draf awal kontrak topik & muatan MQTT v1.0 khusus Tugas P3 (Regresi D3). |
+| 1.0-draf | 2026-12-11 | 5A (Kel 15: Zakhwal & Guntur) | Draf awal kontrak topik & muatan MQTT v1.0 khusus Tugas P3 (Regresi D3). |
+| 1.0 | 2026-12-17 | 5A (Kelompok 15: Zakhwal Bintang, M Guntur R) / 5C (Kelompok 18: Aulia, Sintia, Rafif) | Pembekuan kontrak v1.0 dan verifikasi silang skema JSON pada uji I1 (0 surat mati).|
