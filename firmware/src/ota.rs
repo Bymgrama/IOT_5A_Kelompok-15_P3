@@ -401,3 +401,355 @@ impl KlienOta {
         Some(s)
     }
 }
+
+// ============================================================================
+// OTA LIVE (MQTT ota/offer, ota/chunk, ota/ack, ota/status + SPI Flash nyata)
+// ============================================================================
+
+pub const UKURAN_SLOT_OTA_NYATA: u32 = 0x1D_0000;
+pub const MAKS_CHUNK_LIVE: usize = 2048;
+const OTA_REC_ADDR: u32 = 0x3C_0000;
+const OTA_REC_MAGIC: u32 = 0x4F54_4132;
+
+#[derive(Clone)]
+pub struct OtaBootRecord {
+    pub pending_self_test: bool,
+    pub was_wdt_rollback: bool,
+    pub prev_slot_b: bool,
+    pub target_slot_b: bool,
+    pub chunk_total: u32,
+    pub campaign_id: String<64>,
+    pub fw_version_sasaran: String<32>,
+    pub fw_version_prev: String<32>,
+}
+
+impl OtaBootRecord {
+    pub fn empty() -> Self {
+        Self {
+            pending_self_test: false,
+            was_wdt_rollback: false,
+            prev_slot_b: false,
+            target_slot_b: true,
+            chunk_total: 0,
+            campaign_id: String::new(),
+            fw_version_sasaran: String::new(),
+            fw_version_prev: String::new(),
+        }
+    }
+
+    pub fn baca_flash(flash: &mut FlashStorage<'_>) -> Option<Self> {
+        let mut buf = [0_u8; 256];
+        flash.read(OTA_REC_ADDR, &mut buf).ok()?;
+        let magic = u32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]);
+        if magic != OTA_REC_MAGIC {
+            return None;
+        }
+        let cid_len = (buf[8] as usize).min(64);
+        let fw_len = (buf[9] as usize).min(32);
+        let prev_len = (buf[10] as usize).min(32);
+        let chunk_total = u32::from_le_bytes([buf[12], buf[13], buf[14], buf[15]]);
+        let mut rec = Self::empty();
+        rec.pending_self_test = buf[4] != 0;
+        rec.was_wdt_rollback = buf[5] != 0;
+        rec.prev_slot_b = buf[6] != 0;
+        rec.target_slot_b = buf[7] != 0;
+        rec.chunk_total = chunk_total;
+        if let Ok(s) = core::str::from_utf8(&buf[16..16 + cid_len]) {
+            let _ = rec.campaign_id.push_str(s);
+        }
+        if let Ok(s) = core::str::from_utf8(&buf[80..80 + fw_len]) {
+            let _ = rec.fw_version_sasaran.push_str(s);
+        }
+        if let Ok(s) = core::str::from_utf8(&buf[112..112 + prev_len]) {
+            let _ = rec.fw_version_prev.push_str(s);
+        }
+        Some(rec)
+    }
+
+    pub fn tulis_flash(&self, flash: &mut FlashStorage<'_>) -> Result<(), &'static str> {
+        let mut buf = [0xFF_u8; 256];
+        buf[0..4].copy_from_slice(&OTA_REC_MAGIC.to_le_bytes());
+        buf[4] = if self.pending_self_test { 1 } else { 0 };
+        buf[5] = if self.was_wdt_rollback { 1 } else { 0 };
+        buf[6] = if self.prev_slot_b { 1 } else { 0 };
+        buf[7] = if self.target_slot_b { 1 } else { 0 };
+        let cb = self.campaign_id.as_bytes();
+        let fb = self.fw_version_sasaran.as_bytes();
+        let pb = self.fw_version_prev.as_bytes();
+        buf[8] = cb.len().min(64) as u8;
+        buf[9] = fb.len().min(32) as u8;
+        buf[10] = pb.len().min(32) as u8;
+        buf[11] = 0;
+        buf[12..16].copy_from_slice(&self.chunk_total.to_le_bytes());
+        buf[16..16 + cb.len().min(64)].copy_from_slice(&cb[..cb.len().min(64)]);
+        buf[80..80 + fb.len().min(32)].copy_from_slice(&fb[..fb.len().min(32)]);
+        buf[112..112 + pb.len().min(32)].copy_from_slice(&pb[..pb.len().min(32)]);
+
+        flash.erase(OTA_REC_ADDR, OTA_REC_ADDR + 4096).map_err(|_| "gagal_hapus_ota_rec")?;
+        flash.write(OTA_REC_ADDR, &buf).map_err(|_| "gagal_tulis_ota_rec")
+    }
+
+    pub fn hapus_flash(flash: &mut FlashStorage<'_>) {
+        let _ = flash.erase(OTA_REC_ADDR, OTA_REC_ADDR + 4096);
+    }
+}
+
+pub fn slot_aktif_sekarang(flash: &mut FlashStorage<'_>) -> &'static str {
+    let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
+    if let Ok(mut updater) = OtaUpdater::new(flash, &mut pt_buf) {
+        if let Ok(sub) = updater.selected_partition() {
+            return match sub {
+                AppPartitionSubType::Ota1 => "B",
+                _ => "A",
+            };
+        }
+    }
+    "A"
+}
+
+pub fn slot_sasaran_sekarang(aktif: &str) -> &'static str {
+    if aktif == "B" { "A" } else { "B" }
+}
+
+pub fn rollback_ke_slot_sebelumnya(flash: &mut FlashStorage<'_>) -> Result<(), &'static str> {
+    let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
+    let mut updater = OtaUpdater::new(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
+    let _ = updater.set_current_ota_state(OtaImageState::Invalid);
+    updater.activate_next_partition().map_err(|_| "gagal_aktifkan_slot_lama")
+}
+
+pub fn decode_base64(input: &[u8], out: &mut [u8]) -> Result<usize, ()> {
+    fn val(b: u8) -> Result<u8, ()> {
+        match b {
+            b'A'..=b'Z' => Ok(b - b'A'),
+            b'a'..=b'z' => Ok(b - b'a' + 26),
+            b'0'..=b'9' => Ok(b - b'0' + 52),
+            b'+' => Ok(62),
+            b'/' => Ok(63),
+            _ => Err(()),
+        }
+    }
+    let mut i = 0;
+    let mut o = 0;
+    while i < input.len() {
+        while i < input.len() && (input[i] == b' ' || input[i] == b'\n' || input[i] == b'\r' || input[i] == b'\t') {
+            i += 1;
+        }
+        if i >= input.len() {
+            break;
+        }
+        if i + 3 >= input.len() {
+            return Err(());
+        }
+        let a = val(input[i])?;
+        let b = val(input[i + 1])?;
+        let c_pad = input[i + 2] == b'=';
+        let d_pad = input[i + 3] == b'=';
+        let c = if c_pad { 0 } else { val(input[i + 2])? };
+        let d = if d_pad { 0 } else { val(input[i + 3])? };
+        if o >= out.len() {
+            return Err(());
+        }
+        out[o] = (a << 2) | (b >> 4);
+        o += 1;
+        if !c_pad {
+            if o >= out.len() {
+                return Err(());
+            }
+            out[o] = (b << 4) | (c >> 2);
+            o += 1;
+            if !d_pad {
+                if o >= out.len() {
+                    return Err(());
+                }
+                out[o] = (c << 6) | d;
+                o += 1;
+            }
+        }
+        i += 4;
+    }
+    Ok(o)
+}
+
+pub fn parse_hex_sha256(hex: &str) -> Option<[u8; 32]> {
+    let b = hex.as_bytes();
+    if b.len() != 64 {
+        return None;
+    }
+    let mut out = [0_u8; 32];
+    for idx in 0..32 {
+        let hi = match b[idx * 2] {
+            b'0'..=b'9' => b[idx * 2] - b'0',
+            b'a'..=b'f' => b[idx * 2] - b'a' + 10,
+            b'A'..=b'F' => b[idx * 2] - b'A' + 10,
+            _ => return None,
+        };
+        let lo = match b[idx * 2 + 1] {
+            b'0'..=b'9' => b[idx * 2 + 1] - b'0',
+            b'a'..=b'f' => b[idx * 2 + 1] - b'a' + 10,
+            b'A'..=b'F' => b[idx * 2 + 1] - b'A' + 10,
+            _ => return None,
+        };
+        out[idx] = (hi << 4) | lo;
+    }
+    Some(out)
+}
+
+pub fn format_ota_ack_json(device_id: &str, campaign_id: &str, seq: u32, diterima: bool, chunk_hash_cocok: bool) -> Option<String<256>> {
+    let mut s: String<256> = String::new();
+    write!(
+        &mut s,
+        "{{\"schema_version\":\"1.0\",\"device_id\":\"{}\",\"campaign_id\":\"{}\",\"seq\":{},\"diterima\":{},\"chunk_hash_cocok\":{}}}",
+        device_id, campaign_id, seq, diterima, chunk_hash_cocok
+    )
+    .ok()?;
+    Some(s)
+}
+
+pub fn format_ota_status_live_json(
+    device_id: &str,
+    msg_seq: u32,
+    uptime_ms: u64,
+    campaign_id: &str,
+    state: &str,
+    prev_state: Option<&str>,
+    alasan: Option<&str>,
+    chunk_diterima: u32,
+    chunk_total: u32,
+    fw_berjalan: &str,
+    fw_sasaran: &str,
+    slot_aktif: &str,
+    slot_sasaran: &str,
+) -> Option<String<512>> {
+    let mut s: String<512> = String::new();
+    write!(
+        &mut s,
+        "{{\"schema_version\":\"1.0\",\"device_id\":\"{}\",\"msg_id\":\"{}-ota-{:09}\",\
+\"ts\":\"1970-01-01T00:00:00Z\",\"ts_sync\":false,\"uptime_ms\":{},\
+\"fw_version\":\"{}\",\"mode\":\"replay\",\"synthetic\":false,\
+\"campaign_id\":\"{}\",\"state\":\"{}\",\"state_sebelumnya\":",
+        device_id, device_id, msg_seq, uptime_ms, fw_berjalan, campaign_id, state
+    )
+    .ok()?;
+    match prev_state {
+        Some(p) => write!(&mut s, "\"{}\"", p).ok()?,
+        None => write!(&mut s, "null").ok()?,
+    }
+    write!(&mut s, ",\"alasan\":").ok()?;
+    match alasan {
+        Some(a) => write!(&mut s, "\"{}\"", a).ok()?,
+        None => write!(&mut s, "null").ok()?,
+    }
+    write!(
+        &mut s,
+        ",\"chunk_diterima\":{},\"chunk_total\":{},\
+\"fw_version_berjalan\":\"{}\",\"fw_version_sasaran\":\"{}\",\
+\"slot_aktif\":\"{}\",\"slot_sasaran\":\"{}\"}}",
+        chunk_diterima, chunk_total, fw_berjalan, fw_sasaran, slot_aktif, slot_sasaran
+    )
+    .ok()?;
+    Some(s)
+}
+
+pub struct OtaLiveSession {
+    pub aktif: bool,
+    pub campaign_id: String<64>,
+    pub fw_version_sasaran: String<32>,
+    pub fw_size_byte: usize,
+    pub chunk_size_byte: usize,
+    pub chunk_count: u32,
+    pub chunk_diterima: u32,
+    pub expected_sha256: [u8; 32],
+    pub bitmap: [u64; 32],
+    pub state_str: &'static str,
+}
+
+impl OtaLiveSession {
+    pub const fn baru() -> Self {
+        Self {
+            aktif: false,
+            campaign_id: String::new(),
+            fw_version_sasaran: String::new(),
+            fw_size_byte: 0,
+            chunk_size_byte: 1024,
+            chunk_count: 0,
+            chunk_diterima: 0,
+            expected_sha256: [0_u8; 32],
+            bitmap: [0_u64; 32],
+            state_str: "IDLE",
+        }
+    }
+
+    pub fn reset(&mut self) {
+        self.aktif = false;
+        self.campaign_id.clear();
+        self.fw_version_sasaran.clear();
+        self.fw_size_byte = 0;
+        self.chunk_size_byte = 1024;
+        self.chunk_count = 0;
+        self.chunk_diterima = 0;
+        self.expected_sha256 = [0_u8; 32];
+        self.bitmap = [0_u64; 32];
+        self.state_str = "IDLE";
+    }
+
+    pub fn sudah_terima(&self, seq: u32) -> bool {
+        let idx = (seq as usize) / 64;
+        let bit = (seq as usize) % 64;
+        idx < self.bitmap.len() && (self.bitmap[idx] & (1_u64 << bit)) != 0
+    }
+
+    pub fn tandai_terima(&mut self, seq: u32) {
+        let idx = (seq as usize) / 64;
+        let bit = (seq as usize) % 64;
+        if idx < self.bitmap.len() {
+            if (self.bitmap[idx] & (1_u64 << bit)) == 0 {
+                self.bitmap[idx] |= 1_u64 << bit;
+                self.chunk_diterima = self.chunk_diterima.saturating_add(1);
+            }
+        }
+    }
+
+    pub fn siapkan_partisi(&self, flash: &mut FlashStorage<'_>) -> Result<(), &'static str> {
+        let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
+        let mut updater = OtaUpdater::new(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
+        let (mut region, _) = updater.next_partition().map_err(|_| "gagal_slot_pasif")?;
+        let erase_len = ((self.fw_size_byte + 4095) / 4096) * 4096;
+        region.erase(0, erase_len as u32).map_err(|_| "gagal_hapus_slot_pasif")
+    }
+
+    pub fn tulis_chunk(&self, flash: &mut FlashStorage<'_>, seq: u32, data: &[u8]) -> Result<(), &'static str> {
+        let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
+        let mut updater = OtaUpdater::new(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
+        let (mut region, _) = updater.next_partition().map_err(|_| "gagal_slot_pasif")?;
+        let offset = (seq as usize * self.chunk_size_byte) as u32;
+        if data.len() % 4 == 0 {
+            region.write(offset, data).map_err(|_| "gagal_tulis_chunk")
+        } else {
+            let mut aligned = [0xFF_u8; 4096];
+            let n = data.len().min(4096);
+            aligned[..n].copy_from_slice(&data[..n]);
+            let padded_len = ((n + 3) / 4) * 4;
+            region.write(offset, &aligned[..padded_len]).map_err(|_| "gagal_tulis_chunk")
+        }
+    }
+
+    pub fn verifikasi_flash_sha256(&self, flash: &mut FlashStorage<'_>) -> Result<bool, &'static str> {
+        let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
+        let mut updater = OtaUpdater::new(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
+        let (mut region, _) = updater.next_partition().map_err(|_| "gagal_slot_pasif")?;
+        let mut hasher = Sha256::new();
+        let mut buf = [0_u8; 1024];
+        let mut rem = self.fw_size_byte;
+        let mut off = 0_u32;
+        while rem > 0 {
+            let take = rem.min(buf.len());
+            region.read(off, &mut buf[..take]).map_err(|_| "gagal_baca_verifikasi")?;
+            hasher.update(&buf[..take]);
+            off += take as u32;
+            rem -= take;
+        }
+        let digest: [u8; 32] = hasher.finalize().into();
+        Ok(digest == self.expected_sha256)
+    }
+}

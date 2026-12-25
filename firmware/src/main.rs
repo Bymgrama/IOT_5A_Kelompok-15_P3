@@ -398,6 +398,46 @@ async fn main(spawner: Spawner) {
     // Tunggu 2 detik agar penangkap serial host siap menangkap baris pertama
     Timer::after(Duration::from_secs(2)).await;
 
+    // Cek apakah baru saja terjadi reset watchdog saat pending SELF_TEST (T-OTA-05)
+    let is_wdt_reset = matches!(
+        esp_hal::system::reset_reason(),
+        Some(
+            esp_hal::rtc_cntl::SocResetReason::CoreMwdt0
+                | esp_hal::rtc_cntl::SocResetReason::CoreMwdt1
+                | esp_hal::rtc_cntl::SocResetReason::CoreRtcWdt
+                | esp_hal::rtc_cntl::SocResetReason::CpuMwdt0
+                | esp_hal::rtc_cntl::SocResetReason::CpuMwdt1
+                | esp_hal::rtc_cntl::SocResetReason::CpuRtcWdt
+                | esp_hal::rtc_cntl::SocResetReason::SysRtcWdt
+                | esp_hal::rtc_cntl::SocResetReason::SysSuperWdt
+        )
+    );
+    if let Some(mut rec) = ota::OtaBootRecord::baca_flash(&mut flash) {
+        let slot_aktif_b = ota::slot_aktif_sekarang(&mut flash) == "B";
+        if rec.pending_self_test && is_wdt_reset {
+            if slot_aktif_b == rec.target_slot_b {
+                println!("[OTA-WDT] Watchdog reset terdeteksi saat pending SELF_TEST! Rollback ke slot lama...");
+                rec.was_wdt_rollback = true;
+                rec.pending_self_test = false;
+                let _ = rec.tulis_flash(&mut flash);
+                let _ = ota::rollback_ke_slot_sebelumnya(&mut flash);
+                Timer::after(Duration::from_millis(200)).await;
+                esp_hal::system::software_reset();
+            }
+        } else if rec.pending_self_test && cfg!(feature = "ota_wdthang") {
+            println!("[OTA-WDT] Simulasi hang saat SELF_TEST (T-OTA-05)! TIMG1 WDT 15 detik aktif...");
+            let mut timg1 = TimerGroup::new(peripherals.TIMG1);
+            timg1.wdt.set_timeout(
+                esp_hal::timer::timg::MwdtStage::Stage0,
+                esp_hal::time::Duration::from_secs(15),
+            );
+            timg1.wdt.enable();
+            loop {
+                core::hint::spin_loop();
+            }
+        }
+    }
+
     // Fase 1: Uji M4 (inferensi murni tanpa jaringan — 100 vektor acuan + 1000x waktu inferensi)
     jalankan_uji_m4(&delay);
 
@@ -436,6 +476,7 @@ async fn main(spawner: Spawner) {
         jaringan::jalankan_klien_mqtt_wifi(
             spawner,
             peripherals.WIFI,
+            &mut flash,
             ssid,
             jaringan::WIFI_PASSWORD,
             broker_host,

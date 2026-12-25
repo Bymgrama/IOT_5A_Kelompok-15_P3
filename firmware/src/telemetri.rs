@@ -10,8 +10,29 @@ use crate::inferensi::HasilInferensi;
 use crate::model::{MODEL_ID, MODEL_SHA256};
 
 pub const SCHEMA_VERSION: &str = "1.0";
-pub const FW_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const FW_VERSION: &str = match option_env!("OTA_FW_VERSION") {
+    Some(v) => v,
+    None => env!("CARGO_PKG_VERSION"),
+};
 pub const MAX_PAYLOAD_BYTES: usize = 4096;
+
+pub const fn fw_version_code() -> u32 {
+    match option_env!("OTA_FW_VERSION_CODE") {
+        Some(s) => {
+            let b = s.as_bytes();
+            let mut v: u32 = 0;
+            let mut i = 0;
+            while i < b.len() {
+                if b[i] >= b'0' && b[i] <= b'9' {
+                    v = v * 10 + (b[i] - b'0') as u32;
+                }
+                i += 1;
+            }
+            if v == 0 { 1 } else { v }
+        }
+        None => 1,
+    }
+}
 
 /// Pembatas laju publikasi di sisi perangkat (Aturan M6, bukti T-MQTT-02).
 pub struct PembatasLaju {

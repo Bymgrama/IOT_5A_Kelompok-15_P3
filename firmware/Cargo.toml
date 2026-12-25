@@ -4,6 +4,11 @@ version = "0.1.0"
 edition = "2024"
 description = "Firmware Embedded Rust (Jalur A: no_std + esp-hal) untuk Tugas Teknologi IoT Kelas 5A"
 
+[features]
+default = []
+ota_failtest = []
+ota_wdthang = []
+
 [dependencies]
 esp-hal = { version = "1.2.3", features = ["esp32s3", "unstable"] }
 esp-bootloader-esp-idf = { version = "0.6.0", features = ["esp32s3", "esp-storage"] }
